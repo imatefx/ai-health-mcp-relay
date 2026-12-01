@@ -2,7 +2,9 @@
 
 # AI Health MCP Relay
 
-**Ask Claude about your health: steps, sleep, heart rate, workouts. Answers come live from your own phone.**
+**Ask your AI about your health: steps, sleep, heart rate, workouts. Answers come live from your own phone.**
+
+Works with Claude, ChatGPT and other MCP clients
 
 Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes to **Health Connect**
 
@@ -11,13 +13,13 @@ Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes t
 [![npm](https://img.shields.io/npm/v/@imatefx/health-mcp-relay-core?label=relay-core)](https://www.npmjs.com/package/@imatefx/health-mcp-relay-core)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-</div>
-
 🚀 **[Hosted beta: health.imatefx.com](https://health.imatefx.com)** · [Privacy policy](https://health.imatefx.com/privacy) · [Terms](https://health.imatefx.com/terms) · [Support](https://health.imatefx.com/support) · [Delete account](https://health.imatefx.com/delete-account)
 
 📖 **[Project page](https://stalin-pereira.com/ai-health-mcp-relay/)** · [Getting started](https://stalin-pereira.com/ai-health-mcp-relay/getting-started/) · [Privacy model](https://stalin-pereira.com/ai-health-mcp-relay/privacy/) · [Self-hosting](https://stalin-pereira.com/ai-health-mcp-relay/self-hosting/) · [How I built it](https://stalin-pereira.com/building-ai-health-mcp-relay/)
 
-> *"How did I sleep this week compared to last week?"* · *"Was my resting heart rate higher on days I ran?"* · *"How many steps did I average in November?"*
+*"How did I sleep this week compared to last week?"* · *"Was my resting heart rate higher on days I ran?"* · *"How many steps did I average in November?"*
+
+</div>
 
 <p align="center">
   <img src="docs/images/home-connected.png" width="220" alt="Connected to the relay" />

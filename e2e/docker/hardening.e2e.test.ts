@@ -246,6 +246,9 @@ describe.skipIf(skipReason !== null)("relay Docker image: hardening (own contain
     });
 
     it("is set, naming the previous id, when a DIFFERENT device id connects", async () => {
+      // deviceChanged is never cleared, so first prove it is unset right now: whatever is set below
+      // can then only come from B's hello (otherwise a flag left by an earlier test would pass this).
+      expect((await status()).deviceChanged).toBeNull();
       const startedAt = Date.now();
       const b = newPhone({ deviceId: "hard-device-B" });
       await b.connect();
@@ -254,7 +257,9 @@ describe.skipIf(skipReason !== null)("relay Docker image: hardening (own contain
       expect(s.deviceChanged!.previous).toBe("hard-device-A");
       const at = Date.parse(s.deviceChanged!.at);
       expect(Number.isNaN(at)).toBe(false);
-      expect(at).toBeGreaterThanOrEqual(startedAt - 60_000);
+      // Host and container share one clock; 2 s allows for timestamp rounding, not stale values.
+      expect(at).toBeGreaterThanOrEqual(startedAt - 2_000);
+      expect(at).toBeLessThanOrEqual(Date.now() + 2_000);
       await b.stop();
       await disconnected();
     });

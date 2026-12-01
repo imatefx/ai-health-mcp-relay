@@ -264,7 +264,18 @@ class SeededExpectations(private val seed: SeedData, private val appPackage: Str
 
         val p = json("get_nutrition", range(seed.prev, seed.prev))
         assertEquals(emptyList<JsonObject>(), p.objects("meals"))
-        p.objects("days").forEach { assertTrue("no food on P: $it", it.isJsonNull("energyKcal")) }
+        // NutritionTool omits a date when Health Connect returns no bucket for it, and platform Health
+        // Connect may return either no bucket or an all-null one for an empty day, so 0 or 1 row is valid.
+        // What must never happen is D's lunch leaking into P (a padding or dating bug): any row must be
+        // dated P and carry no food or water at all.
+        val pDays = p.objects("days")
+        assertTrue("at most one row for a one-day range: $pDays", pDays.size <= 1)
+        pDays.forEach { row ->
+            assertEquals(seed.prev.toString(), row.str("date"))
+            for (metric in listOf("energyKcal", "proteinG", "fatG", "carbsG", "hydrationLiters")) {
+                assertTrue("no $metric on P: $row", row.isJsonNull(metric))
+            }
+        }
     }
 
     fun rawSteps() {

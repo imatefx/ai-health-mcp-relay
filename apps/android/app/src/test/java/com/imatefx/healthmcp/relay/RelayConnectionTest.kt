@@ -81,6 +81,9 @@ class RelayConnectionTest {
 
     @Before
     fun setUp() {
+        // RelayStatus is process-wide: start every test from a clean state so a status wait can't
+        // match something a previous test left behind.
+        RelayStatus.reset()
         server.start()
         settings = settings.copy(relayUrl = server.url("/relay").toString())
     }
@@ -365,7 +368,12 @@ class RelayConnectionTest {
         scheduler.advanceTimeBy(1_499)
         assertNull("no result before timeoutMs", side.messages.poll(QUIET_MS, TimeUnit.MILLISECONDS))
 
-        scheduler.advanceTimeBy(2)
+        // Reach exactly 1500 ms: advanceTimeBy runs only tasks due strictly before the new time,
+        // so nothing may fire yet; runCurrent() then runs the timeout due at exactly 1500 ms.
+        scheduler.advanceTimeBy(1)
+        assertEquals(1_500L, scheduler.currentTime)
+        assertNull("no result before the 1500 ms deadline is processed", side.messages.poll(QUIET_MS, TimeUnit.MILLISECONDS))
+        scheduler.runCurrent()
         val result = side.next()
         assertEquals("slow", result["id"]!!.jsonPrimitive.content)
         assertEquals("true", result["isError"]!!.jsonPrimitive.content)
@@ -514,11 +522,24 @@ class RelayConnectionTest {
         // While connected, network callbacks do not open a second socket.
         conn.onNetworkAvailable()
         assertNoRequest()
-        // The pending backoff was cancelled: advancing past it opens nothing.
-        afterBackoff(1, 120_000)
+        // Make a stale timer observable. The skipped backoff was due at t=60s. Drop the live socket at
+        // t=30s: the fresh backoff (60s) is then due at t=90s. If onNetworkAvailable had not cancelled
+        // the old timer, it would fire at t=60s and reconnect early.
+        scheduler.advanceTimeBy(30_000)
+        scheduler.runCurrent()
+        val reconnect = upgrade()
+        side.socket().close(1011, "restarting")
+        awaitCount(dispatcher.delays, 2) // the skipped backoff + the fresh one
+        scheduler.advanceTimeBy(30_001) // t = 60.001s: past the cancelled deadline
         scheduler.runCurrent()
         assertNoRequest()
         assertEquals(2, server.requestCount)
+        scheduler.advanceTimeBy(30_000) // t = 90.001s: the fresh backoff fires
+        scheduler.runCurrent()
+        takeRequest()
+        reconnect.welcome()
+        awaitStatus { it.phase == RelayPhase.CONNECTED }
+        assertEquals(3, server.requestCount)
     }
 
     @Test

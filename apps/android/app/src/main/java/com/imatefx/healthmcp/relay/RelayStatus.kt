@@ -1,5 +1,6 @@
 package com.imatefx.healthmcp.relay
 
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,12 @@ object RelayStatus {
                 sinceMillis = if (old.phase == phase) old.sinceMillis else System.currentTimeMillis(),
             )
         }
+    }
+
+    /** Back to the initial state, including [RelayState.lastError] (which [set] never clears). Tests only. */
+    @VisibleForTesting
+    internal fun reset() {
+        _state.value = RelayState()
     }
 }
 

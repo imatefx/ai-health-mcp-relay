@@ -34,7 +34,7 @@ Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes t
 ## Get started
 
 **Hosted beta (easiest):**
-1. Install the Android app (Play Store listing coming soon; build it from `apps/android` for now).
+1. Install the Android app: download the APK from the [latest Android release](https://github.com/imatefx/ai-health-mcp-relay/releases?q=android-v&expanded=true) (Play Store listing coming soon).
 2. Sign in at **[health.imatefx.com](https://health.imatefx.com)** with Google and choose **Pair a phone**.
 3. Scan the QR code with your phone's camera and tap **Pair**.
 4. In claude.ai: **Settings → Connectors → Add custom connector** → `https://health.imatefx.com/mcp`.

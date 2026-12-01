@@ -8,8 +8,8 @@ import { WebSocketServer } from "ws";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
-import { buildMcpServer } from "../mcp/server.js";
-import type { DeviceHub } from "../relay/hub.js";
+import { buildMcpServer, type DeviceHub } from "@imatefx/relay-core";
+import { brokerBackend } from "./broker-backend.js";
 import { SCOPE, type RelayOAuthProvider } from "../auth/provider.js";
 import { messagePage } from "../auth/pages.js";
 
@@ -45,6 +45,7 @@ export function buildHttpApp(broker: ServiceBroker, opts: ApiOptions): express.E
   app.set("trust proxy", opts.trustProxy ?? false);
 
   const mcpUrl = new URL(MCP_PATH, opts.publicUrl);
+  const backend = brokerBackend(broker);
 
   // OAuth 2.1 authorization server: /.well-known/oauth-authorization-server, /.well-known/oauth-protected-resource/mcp,
   // /authorize, /token, /register (dynamic client registration), /revoke.
@@ -54,7 +55,7 @@ export function buildHttpApp(broker: ServiceBroker, opts: ApiOptions): express.E
       issuerUrl: opts.publicUrl,
       resourceServerUrl: mcpUrl,
       scopesSupported: [SCOPE],
-      resourceName: "Android Health (via relay)",
+      resourceName: "AI Health MCP Relay",
     }),
   );
 
@@ -80,7 +81,7 @@ export function buildHttpApp(broker: ServiceBroker, opts: ApiOptions): express.E
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
   });
   app.post(MCP_PATH, auth, express.json({ limit: "1mb" }), async (req: Request, res: Response) => {
-    const server = buildMcpServer(broker);
+    const server = buildMcpServer(backend);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
       void transport.close();

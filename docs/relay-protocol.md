@@ -1,5 +1,7 @@
 # Relay protocol (phone ⇄ relay server)
 
+> Licensed under [Apache-2.0](../packages/relay-core/LICENSE). Implementations of this protocol may use any license.
+
 The phone runs every health query live against Health Connect. The relay server terminates MCP for Claude and forwards tool calls to the phone over one WebSocket. The server stores no health data.
 
 ```

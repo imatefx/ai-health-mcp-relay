@@ -3,14 +3,15 @@
   "private": true,
   "packageManager": "pnpm@10.28.2",
   "scripts": {
-    "dev": "pnpm --filter mcp-relay dev",
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "dev": "pnpm --filter @imatefx/relay-core build && pnpm --filter mcp-relay dev",
+    "test": "pnpm --filter @imatefx/relay-core build && pnpm -r test",
+    "typecheck": "pnpm --filter @imatefx/relay-core build && pnpm -r typecheck"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
     ]
-  }
+  },
+  "license": "SEE LICENSE IN README.md"
 }

@@ -23,8 +23,9 @@ Let Claude (or any MCP client) query your phone's health data **live**: Galaxy W
 | Path | What |
 |------|------|
 | `apps/android` | Kotlin/Compose app: Health Connect permissions, the relay foreground service, and the health tools. See its README. |
-| `services/mcp-relay` | Moleculer services. `relay` holds the phone connection and routes calls. `api` runs Express with the OAuth server, `/mcp`, and the `/device/ws` upgrade. |
-| `docs/relay-protocol.md` | The WebSocket contract between the two. Change both sides together. |
+| `packages/relay-core` | The reusable transport: the protocol schemas, `DeviceHub` (one phone connection), and the MCP bridge over a `RelayBackend` interface. It has no auth, accounts or billing. |
+| `services/mcp-relay` | The self-hosted, single-user relay built on relay-core. Moleculer services: `relay` holds the phone connection, and `api` runs Express with the OAuth server, `/mcp` and the `/device/ws` upgrade. |
+| `docs/relay-protocol.md` | The WebSocket contract between the phone and the relay. Change both sides together. |
 
 ## Run the relay
 
@@ -36,6 +37,18 @@ set -a; source .env; set +a
 pnpm dev                  # or: pnpm build && pnpm start
 pnpm test
 ```
+
+### Docker
+
+```bash
+docker build -f services/mcp-relay/Dockerfile -t mcp-relay .     # from the repo root
+docker run -d --name mcp-relay -p 3000:3000 \
+  -e PUBLIC_URL=https://health.example.com \
+  -e DEVICE_TOKEN=... -e ADMIN_PASSWORD=... \
+  -v mcp-relay-data:/data mcp-relay
+```
+
+The image runs as a non-root user, keeps its state in the `/data` volume, and has a health check on `/healthz`.
 
 Deploy it somewhere both the phone and your AI client can reach over **HTTPS**, such as a small VPS behind Caddy, Fly.io, or `tailscale funnel`. Set `PUBLIC_URL` to that origin, and `TRUST_PROXY=1` when behind a reverse proxy. `DATA_DIR` holds only these files: the cached tool list, the OAuth clients and refresh tokens, and the JWT signing key.
 
@@ -59,3 +72,15 @@ To sign every client out, change `ADMIN_PASSWORD` and restart.
 The phone defines the tools, and `tools/list` passes them through. The relay adds `get_phone_status` (connected, last seen, device, timezone).
 
 The phone provides overview, daily summaries, sleep, exercise, heart rate and HRV, vitals, body measurements, nutrition, and raw records. All dates are local calendar dates on the phone. Totals use Health Connect's aggregate API, which removes duplicates between apps (for example Samsung Health and Google Fit both counting steps) according to your app priority.
+
+## License
+
+| Part | License |
+|------|---------|
+| `packages/relay-core`, `docs/relay-protocol.md` | [Apache-2.0](packages/relay-core/LICENSE) |
+| Everything else (`apps/android`, `services/mcp-relay`, …) | [AGPL-3.0-only](LICENSE) |
+
+- **Apache-2.0 for the protocol and transport:** anyone can build a compatible phone app or relay.
+- **AGPL for the app and self-hosted server:** anyone can run, audit and modify them. Anyone who offers a modified version as a network service must publish their changes.
+
+Copyright © 2026 Stalin Pereira.

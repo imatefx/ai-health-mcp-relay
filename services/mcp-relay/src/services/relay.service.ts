@@ -1,7 +1,7 @@
 import type { Context, ServiceSchema } from "moleculer";
 import { Errors } from "moleculer";
 import { z } from "zod";
-import { PhoneProtocolError, PhoneUnavailableError, type DeviceHub } from "../relay/hub.js";
+import { PhoneProtocolError, PhoneUnavailableError, type DeviceHub } from "@imatefx/relay-core";
 
 const callParams = z.object({
   tool: z.string().min(1),

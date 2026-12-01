@@ -1,4 +1,4 @@
-# Health MCP Relay (Android)
+# AI Health MCP Relay (Android)
 
 Personal Android app that lets Claude query your health data **live** from **Health Connect**.
 
@@ -45,7 +45,7 @@ newest releases that still compile against SDK 36. Newer releases require compil
    *pick a data type* → **App priority**. Totals such as daily steps, sleep minutes and heart-rate averages
    come from Health Connect's aggregate API, which removes duplicates using that priority.
    `get_raw_records` returns individual records from every app, which can overlap.
-4. In **Health MCP Relay**, tap **Grant permissions** and allow the data types. If your device supports
+4. In **AI Health MCP Relay**, tap **Grant permissions** and allow the data types. If your device supports
    them, you are also asked for:
    - **Access data in the background.** Allow it. Queries arrive while the app is not on screen, and
      Health Connect may refuse reads from an app that is not in the foreground. A foreground service
@@ -61,7 +61,7 @@ newest releases that still compile against SDK 36. Newer releases require compil
 7. **Battery.** Tap **Allow running in background** to exempt the app from battery optimisation.
    Otherwise Doze can suspend the socket and the phone shows as offline to Claude. This app is a
    sideloaded personal app, which is why it asks for this directly. On Samsung, also set Settings → Apps →
-   Health MCP Relay → Battery → **Unrestricted**, and keep the app out of "Sleeping apps".
+   AI Health MCP Relay → Battery → **Unrestricted**, and keep the app out of "Sleeping apps".
 
 With Keep connected on, the service starts again after a reboot or an app update.
 
@@ -130,7 +130,7 @@ Each result is compact JSON in a single text item, kept under about 512 KiB.
 ## Layout
 
 ```
-app/src/main/java/dev/stalin/healthmcp/
+app/src/main/java/com/imatefx/healthmcp/
   data/SettingsStore.kt                 DataStore: relay URL, device token, keep-connected, device id
   health/HealthTypes.kt                 type name ↔ Health Connect record class ↔ permission
   health/HealthConnectGateway.kt        availability, feature checks, permissions, Play Store intent

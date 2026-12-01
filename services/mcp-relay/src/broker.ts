@@ -1,5 +1,5 @@
 import { ServiceBroker, type BrokerOptions } from "moleculer";
-import { DeviceHub, type HubOptions } from "./relay/hub.js";
+import { DeviceHub, fileManifestStore, type HubOptions } from "@imatefx/relay-core";
 import { createApiService, MCP_PATH } from "./services/api.service.js";
 import { createRelayService } from "./services/relay.service.js";
 import { RelayOAuthProvider } from "./auth/provider.js";
@@ -29,7 +29,7 @@ export async function createApp(opts: AppOptions) {
     ...opts.broker,
   });
   const hub = new DeviceHub({
-    dataDir: opts.dataDir,
+    manifestStore: opts.dataDir ? fileManifestStore(opts.dataDir) : undefined,
     log: { info: (m) => broker.logger.info(m), warn: (...a) => broker.logger.warn(...a) },
     ...opts.hub,
   });

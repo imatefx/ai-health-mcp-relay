@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.stalin.healthmcp"
+    namespace = "com.imatefx.healthmcp"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.stalin.healthmcp"
+        applicationId = "com.imatefx.healthmcp"
         minSdk = 28
         targetSdk = 36
         versionCode = 2

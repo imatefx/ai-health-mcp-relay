@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -15,6 +16,9 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
+
+        // Instrumented e2e tests (src/androidTest): seed Health Connect on an emulator and run the tools.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -60,4 +64,48 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+    // Official Health Connect fake (FakeHealthConnectClient + aggregation stubs) for JVM tool tests.
+    testImplementation(libs.androidx.health.connect.testing)
+    // RelayConnection protocol tests: a real WebSocket server and virtual time for backoff/timeouts.
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
+
+    // Emulator end-to-end tests (connectedDebugAndroidTest; see .github/workflows/e2e-emulator.yml).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.junit)
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // Generated code: BuildConfig, R, Compose singletons and kotlinx.serialization serializers.
+                classes(
+                    "com.imatefx.healthmcp.BuildConfig",
+                    "com.imatefx.healthmcp.R",
+                    "com.imatefx.healthmcp.R$*",
+                    "*ComposableSingletons*",
+                    "*\$\$serializer",
+                )
+                // Compose UI and Activities: need a device/instrumentation, not JVM unit tests.
+                packages("com.imatefx.healthmcp.ui")
+                // Android framework glue (foreground Service and boot BroadcastReceiver) that only runs inside
+                // the Android runtime; their logic is a thin shell around RelayConnection.
+                classes(
+                    "com.imatefx.healthmcp.relay.RelayService*",
+                    "com.imatefx.healthmcp.relay.BootReceiver*",
+                )
+            }
+        }
+        variant("debug") {
+            verify {
+                rule("Debug unit-test line coverage") {
+                    // Default bound type is COVERED_PERCENTAGE of LINE.
+                    minBound(80)
+                }
+            }
+        }
+    }
 }

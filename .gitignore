@@ -13,3 +13,6 @@ apps/android/.idea/
 *.iml
 .kotlin/
 /services/mcp-relay/data/
+
+# test coverage reports
+coverage/

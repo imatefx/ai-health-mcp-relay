@@ -73,6 +73,21 @@ The phone defines the tools, and `tools/list` passes them through. The relay add
 
 The phone provides overview, daily summaries, sleep, exercise, heart rate and HRV, vitals, body measurements, nutrition, and raw records. All dates are local calendar dates on the phone. Totals use Health Connect's aggregate API, which removes duplicates between apps (for example Samsung Health and Google Fit both counting steps) according to your app priority.
 
+## Testing
+
+| Layer | Command (from the repo root) | Where it runs |
+|-------|------------------------------|---------------|
+| TS unit | `pnpm test:unit` | `node` job, every PR |
+| TS integration (real relay over HTTP/WebSocket) | `pnpm test:integration` | `node` job, every PR |
+| All TS unit + integration | `pnpm test` | |
+| TS coverage | `pnpm coverage` (reports in `packages/relay-core/coverage/` and `services/mcp-relay/coverage/`) | `node` job, every PR |
+| Docker e2e (built image, simulated phone, full OAuth) | `pnpm test:e2e` (needs Docker) | `e2e-docker` job, every PR |
+| Android JVM unit + coverage | `cd apps/android && ./gradlew :app:testDebugUnitTest :app:koverHtmlReportDebug :app:koverVerifyDebug` (JDK 21) | `android` job, every PR |
+| Android emulator e2e (seeded Health Connect + Docker relay) | `./gradlew :app:connectedDebugAndroidTest` with an API 34 emulator | `e2e-emulator` job, nightly and on manual dispatch |
+| Real phone (read-only) | `RELAY_URL=... MCP_TOKEN=... pnpm --filter e2e e2e:device` | local only, see [e2e/README.md](e2e/README.md) |
+
+CI fails when line coverage drops below **80%** in any of `relay-core`, `mcp-relay` or the Android app. Branch coverage is reported but not enforced. Each run puts a lines/branches table in the job summary and uploads the HTML, lcov and JSON (or Kover XML) reports as artifacts. No third-party coverage service is used.
+
 ## License
 
 | Part | License |

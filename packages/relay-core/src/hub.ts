@@ -59,6 +59,10 @@ interface Connection {
   ws: RelaySocket;
   ready: boolean;
   lastPongAt: number;
+  /** Last time anything (pong or message) arrived from the phone on this connection. */
+  lastHeardAt: number;
+  /** Set when the heartbeat terminates the socket because the phone went silent. */
+  timedOut: boolean;
   pending: Map<string, Pending>;
 }
 
@@ -116,6 +120,7 @@ export class DeviceHub {
     if (!c) return;
     if (Date.now() - c.lastPongAt > this.opts.deadAfterMs) {
       this.opts.log.warn("phone stopped answering pings; dropping connection");
+      c.timedOut = true;
       c.ws.terminate();
       return;
     }
@@ -124,16 +129,18 @@ export class DeviceHub {
 
   /** Take ownership of an authenticated WebSocket from the phone. */
   attach(ws: RelaySocket): void {
-    const conn: Connection = { ws, ready: false, lastPongAt: Date.now(), pending: new Map() };
+    const now = Date.now();
+    const conn: Connection = { ws, ready: false, lastPongAt: now, lastHeardAt: now, timedOut: false, pending: new Map() };
     const helloTimer = setTimeout(() => {
       if (!conn.ready) ws.close(CloseCode.HelloTimeout, "hello not received");
     }, this.opts.helloTimeoutMs);
 
     ws.on("pong", () => {
-      conn.lastPongAt = Date.now();
-      if (this.conn === conn) this.lastSeenAt = new Date();
+      conn.lastPongAt = conn.lastHeardAt = Date.now();
+      if (this.conn === conn) this.lastSeenAt = new Date(conn.lastHeardAt);
     });
     ws.on("message", (raw: { toString(): string }, isBinary: boolean) => {
+      conn.lastHeardAt = Date.now();
       if (isBinary) return;
       let msg: unknown;
       try {
@@ -172,7 +179,9 @@ export class DeviceHub {
       this.failPending(conn, "phone disconnected");
       if (this.conn === conn) {
         this.conn = null;
-        this.lastSeenAt = new Date();
+        // A heartbeat drop means the phone has been silent for deadAfterMs: report when it was last heard
+        // from, not when we gave up on it. Any other close was a live socket going away just now.
+        this.lastSeenAt = conn.timedOut ? new Date(conn.lastHeardAt) : new Date();
         this.opts.log.info("phone disconnected");
       }
     });

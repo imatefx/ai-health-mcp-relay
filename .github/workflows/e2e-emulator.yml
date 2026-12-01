@@ -1,0 +1,250 @@
+name: E2E (Android emulator)
+
+# Instrumented end-to-end tests (apps/android/app/src/androidTest) on an API 34 emulator, where Health Connect is
+# part of the platform. The tests seed Health Connect with a known dataset, run every phone tool in-process, then
+# connect the app's relay client to the Docker relay on the host (10.0.2.2 from inside the emulator) and check
+# that an MCP client gets the seeded values. Slow (emulator boot), so nightly and on demand only, not per PR.
+#
+# The run cannot pass vacuously: e2eRequireDevice=true / e2eRequireRelay=true turn the tests' "skip" guards into
+# failures, and the "Check JUnit results" step fails when the JUnit XML is missing, when any test was skipped,
+# failed or errored, or when a test class ran a different number of tests than E2E_EXPECTED_TESTS lists.
+# Pull requests compile these tests (ci-android.yml runs :app:assembleDebugAndroidTest) but do not run them.
+
+on:
+  schedule:
+    - cron: '23 2 * * *' # nightly, 02:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e-emulator:
+    name: e2e-emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      API_LEVEL: 34
+      AVD_TARGET: google_apis
+      AVD_ARCH: x86_64
+      RELAY_IMAGE: mcp-relay:e2e-emulator
+      # Number of tests each instrumented class must report (update when adding or removing an e2e @Test).
+      E2E_EXPECTED_TESTS: >-
+        com.imatefx.healthmcp.e2e.ToolsOnHealthConnectE2eTest=13
+        com.imatefx.healthmcp.e2e.RelayFullStackE2eTest=9
+      # Non-UTC zone with a half-hour offset, so local-date vs UTC mistakes show up as wrong days. The tests also
+      # pin Asia/Kolkata in their own process (E2eDevice.pinTimezone) and fail if the seeded data lacks the
+      # local-vs-UTC day shape they rely on.
+      EMULATOR_OPTIONS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Asia/Kolkata
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # --- Relay on the host --------------------------------------------------------------------------------
+
+      - name: Generate per-run relay secrets
+        run: |
+          set -euo pipefail
+          device_token="$(openssl rand -hex 24)"
+          mcp_token="$(openssl rand -hex 24)"
+          admin_password="$(openssl rand -hex 16)"
+          echo "::add-mask::$device_token"
+          echo "::add-mask::$mcp_token"
+          echo "::add-mask::$admin_password"
+          {
+            echo "DEVICE_TOKEN=$device_token"
+            echo "MCP_TOKEN=$mcp_token"
+            echo "ADMIN_PASSWORD=$admin_password"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build relay image (load only, no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/mcp-relay/Dockerfile
+          tags: ${{ env.RELAY_IMAGE }}
+          load: true
+          push: false
+          # Same cache scope as ci-docker.yml / e2e-docker.yml: they build the identical image.
+          cache-from: type=gha,scope=mcp-relay
+
+      - name: Start relay
+        run: |
+          set -euo pipefail
+          docker run -d --name mcp-relay-emulator -p 3000:3000 \
+            -e DEVICE_TOKEN -e MCP_TOKEN -e ADMIN_PASSWORD \
+            -e PUBLIC_URL=http://localhost:3000 \
+            "$RELAY_IMAGE"
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/healthz >/dev/null; then echo "relay is up"; exit 0; fi
+            sleep 1
+          done
+          docker logs mcp-relay-emulator
+          echo "::error::relay did not become healthy"
+          exit 1
+
+      # --- Android ---------------------------------------------------------------------------------------------
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          validate-wrappers: false
+
+      - name: Build app and test APKs
+        working-directory: apps/android
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+
+      - name: AVD cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-${{ env.AVD_TARGET }}-${{ env.AVD_ARCH }}-v1
+
+      - name: Create AVD and snapshot for caching
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: ${{ env.AVD_TARGET }}
+          arch: ${{ env.AVD_ARCH }}
+          force-avd-creation: false
+          emulator-options: ${{ env.EMULATOR_OPTIONS }}
+          disable-animations: false
+          script: echo "Generated AVD snapshot for caching."
+
+      # The runner executes each script line with `sh -c`, so this stays one line. Logcat is saved even when the
+      # tests fail, then the Gradle exit status is returned. e2eRequireRelay=true makes missing relay arguments
+      # fail instead of skipping the full-stack test; e2eRequireDevice=true makes the "not an emulator" guard fail
+      # instead of skipping every test.
+      - name: Run instrumented e2e tests
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: ${{ env.AVD_TARGET }}
+          arch: ${{ env.AVD_ARCH }}
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
+          disable-animations: true
+          working-directory: apps/android
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.relayUrl=http://10.0.2.2:3000 -Pandroid.testInstrumentationRunnerArguments.relayDeviceToken="$DEVICE_TOKEN" -Pandroid.testInstrumentationRunnerArguments.relayMcpToken="$MCP_TOKEN" -Pandroid.testInstrumentationRunnerArguments.e2eRequireRelay=true -Pandroid.testInstrumentationRunnerArguments.e2eRequireDevice=true; status=$?; adb logcat -d > app/build/emulator-logcat.txt || true; exit $status
+
+      # Gate: runs even when the test step failed (so the summary shows why), and fails the job on a missing
+      # report, any skipped/failed/errored test, or a per-class test count that differs from E2E_EXPECTED_TESTS.
+      - name: Check JUnit results
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 - apps/android/app/build/outputs/androidTest-results/connected <<'PY'
+          import glob
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+          results_dir = sys.argv[1]
+          expected = {}
+          for item in os.environ["E2E_EXPECTED_TESTS"].split():
+              cls, count = item.split("=")
+              expected[cls] = int(count)
+
+          files = sorted(glob.glob(os.path.join(results_dir, "**", "TEST-*.xml"), recursive=True))
+          problems = []
+          ran, skipped, failed = {}, [], []
+          suite_skipped = 0
+          for path in files:
+              root = ET.parse(path).getroot()
+              for suite in root.iter("testsuite"):
+                  suite_skipped += int(suite.get("skipped") or 0)
+              for case in root.iter("testcase"):
+                  cls = case.get("classname") or "?"
+                  name = f"{cls}.{case.get('name')}"
+                  ran[cls] = ran.get(cls, 0) + 1
+                  if case.find("skipped") is not None:
+                      skipped.append(name)
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      failed.append(name)
+
+          if not files:
+              problems.append(f"no JUnit XML (TEST-*.xml) under {results_dir}: the instrumented tests did not run")
+          for cls, want in sorted(expected.items()):
+              got = ran.get(cls, 0)
+              if got != want:
+                  problems.append(f"{cls}: {got} tests ran, expected {want}")
+          for cls in sorted(set(ran) - set(expected)):
+              problems.append(f"{cls}: {ran[cls]} tests ran but the class is not in E2E_EXPECTED_TESTS")
+          if skipped:
+              problems.append(f"{len(skipped)} skipped: " + ", ".join(skipped))
+          elif suite_skipped:
+              problems.append(f"{suite_skipped} skipped (testsuite skipped attribute)")
+          if failed:
+              problems.append(f"{len(failed)} failed or errored: " + ", ".join(failed))
+
+          total = sum(ran.values())
+          lines = [
+              f"### E2E (Android emulator, API {os.environ.get('API_LEVEL', '?')})",
+              "",
+              "| class | ran | expected |",
+              "|---|---:|---:|",
+          ]
+          lines += [f"| {cls} | {ran.get(cls, 0)} | {expected.get(cls, '-')} |" for cls in sorted(set(ran) | set(expected))]
+          lines += ["", f"total {total}, skipped {len(skipped) or suite_skipped}, failed/errored {len(failed)}", ""]
+          lines += [f"- :x: {p}" for p in problems] or ["All expected e2e tests ran and passed."]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          for p in problems:
+              print(f"::error::{p}")
+          sys.exit(1 if problems else 0)
+          PY
+
+      - name: Relay logs
+        if: always()
+        run: docker logs mcp-relay-emulator > apps/android/app/build/relay.log 2>&1 || true
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-emulator-reports
+          path: |
+            apps/android/app/build/reports/androidTests/connected/
+            apps/android/app/build/outputs/androidTest-results/connected/
+            apps/android/app/build/emulator-logcat.txt
+            apps/android/app/build/relay.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop relay
+        if: always()
+        run: docker rm -f mcp-relay-emulator >/dev/null 2>&1 || true

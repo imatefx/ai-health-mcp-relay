@@ -6,10 +6,21 @@ activityCompose = "1.13.0"
 coreKtx = "1.18.0"
 lifecycle = "2.10.0"
 healthConnect = "1.1.0"
+# Newest connect-testing whose connect-client requirement (1.1.0-beta02) resolves to our 1.1.0;
+# 1.0.0-alpha04 requires connect-client 1.2.0-alpha05.
+healthConnectTesting = "1.0.0-alpha03"
 datastore = "1.3.0"
 okhttp = "5.4.0"
 serializationJson = "1.13.0"
 junit = "4.13.2"
+# JVM tests of RelayConnection: virtual-time dispatcher (matches the resolved kotlinx-coroutines-core) and
+# OkHttp's MockWebServer (same version as okhttp).
+kotlinxCoroutinesTest = "1.9.0"
+kover = "0.9.11"
+# Instrumented (androidTest) end-to-end tests on an emulator with Health Connect.
+androidxTestRunner = "1.7.0"
+androidxTestCore = "1.7.0"
+androidxTestExtJunit = "1.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -26,8 +37,15 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTest" }
+androidx-health-connect-testing = { group = "androidx.health.connect", name = "connect-testing", version.ref = "healthConnectTesting" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
+androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

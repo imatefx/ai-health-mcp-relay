@@ -111,8 +111,52 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" --install "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS"
 
+      # :app:assembleDebugAndroidTest compiles the instrumented e2e tests (src/androidTest) so a PR cannot break
+      # them; they only run nightly on an emulator (e2e-emulator.yml).
       - name: Build, unit test and lint
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --stacktrace
+
+      # Kover reports from the debug unit-test run above (Gradle reuses its results).
+      # Reports are generated before the threshold check so the summary and artifact exist even when it fails.
+      - name: Coverage reports (Kover, debug)
+        run: ./gradlew :app:koverXmlReportDebug :app:koverHtmlReportDebug --stacktrace
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          report=app/build/reports/kover/reportDebug.xml
+          {
+            echo "### Coverage (Android app, debug unit tests)"
+            echo
+            if [ -f "$report" ]; then
+              python3 - "$report" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse(sys.argv[1]).getroot()
+          # Only the <counter> elements directly under <report> are the whole-project totals.
+          totals = {c.get("type"): (int(c.get("covered")), int(c.get("missed"))) for c in root.findall("counter")}
+
+          def fmt(kind):
+              covered, missed = totals.get(kind, (0, 0))
+              total = covered + missed
+              pct = 100.0 * covered / total if total else 0.0
+              return f"{pct:.2f}% ({covered}/{total})"
+
+          print("| Module | Lines | Branches |")
+          print("|---|---:|---:|")
+          print(f"| apps/android :app | {fmt('LINE')} | {fmt('BRANCH')} |")
+          PY
+            else
+              echo "No Kover report at apps/android/$report."
+            fi
+            echo
+            echo "Enforced: lines >= 80% (koverVerifyDebug). Branches are reported, not enforced."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify coverage threshold (Kover, debug)
+        run: ./gradlew :app:koverVerifyDebug --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -131,6 +175,15 @@ jobs:
             apps/android/app/build/reports/tests/testDebugUnitTest/
             apps/android/app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-android
+          path: apps/android/app/build/reports/kover/
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload lint report

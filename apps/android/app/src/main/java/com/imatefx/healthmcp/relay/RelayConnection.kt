@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.imatefx.healthmcp.BuildConfig
+import com.imatefx.healthmcp.data.Settings
 import com.imatefx.healthmcp.data.SettingsStore
+import com.imatefx.healthmcp.relay.tools.ToolEnv
 import com.imatefx.healthmcp.relay.tools.ToolEnvFactory
 import com.imatefx.healthmcp.relay.tools.ToolRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -30,18 +32,53 @@ import java.util.concurrent.TimeUnit
  * Permanent failures (401, close 4000 "replaced", close 4002 bad hello) halt reconnection until [start] is
  * called again, so two phones or a bad token do not loop forever.
  */
-class RelayConnection(context: Context, private val scope: CoroutineScope) {
-    private val appContext = context.applicationContext
-    private val store = SettingsStore(appContext)
-    private val registry = ToolRegistry()
-    private val envFactory = ToolEnvFactory(appContext)
-    private val callPermits = Semaphore(MAX_CONCURRENT_CALLS)
+class RelayConnection internal constructor(
+    private val scope: CoroutineScope,
+    private val deps: Dependencies,
+) {
+    constructor(context: Context, scope: CoroutineScope) : this(scope, Dependencies.forApp(context.applicationContext))
 
-    private val http = OkHttpClient.Builder()
-        .pingInterval(20, TimeUnit.SECONDS)
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(0, TimeUnit.MILLISECONDS)
-        .build()
+    /**
+     * Everything the connection talks to besides the socket protocol itself. Production wiring is [forApp]; JVM
+     * tests substitute settings, device info (Build.MODEL is null off-device), tools, the HTTP client and backoff.
+     */
+    internal class Dependencies(
+        val settings: suspend () -> Settings,
+        val deviceId: suspend () -> String,
+        val deviceModel: () -> String,
+        val appVersion: String,
+        val timezone: () -> ZoneId,
+        val registry: ToolRegistry,
+        val toolEnv: suspend () -> ToolEnv,
+        val http: OkHttpClient,
+        val backoffMs: (attempt: Int) -> Long,
+    ) {
+        companion object {
+            fun forApp(appContext: Context): Dependencies {
+                val store = SettingsStore(appContext)
+                val envFactory = ToolEnvFactory(appContext)
+                return Dependencies(
+                    settings = { store.current() },
+                    deviceId = { store.deviceId() },
+                    deviceModel = { Build.MODEL },
+                    appVersion = BuildConfig.VERSION_NAME,
+                    timezone = { ZoneId.systemDefault() },
+                    registry = ToolRegistry(),
+                    toolEnv = { envFactory.create() },
+                    http = OkHttpClient.Builder()
+                        .pingInterval(20, TimeUnit.SECONDS)
+                        .connectTimeout(15, TimeUnit.SECONDS)
+                        .readTimeout(0, TimeUnit.MILLISECONDS)
+                        .build(),
+                    backoffMs = { attempt -> Backoff.delayMs(attempt) },
+                )
+            }
+        }
+    }
+
+    private val registry = deps.registry
+    private val callPermits = Semaphore(MAX_CONCURRENT_CALLS)
+    private val http = deps.http
 
     // Guarded by `this`.
     private var socket: WebSocket? = null
@@ -85,7 +122,7 @@ class RelayConnection(context: Context, private val scope: CoroutineScope) {
 
     private fun connect() {
         scope.launch {
-            val settings = store.current()
+            val settings = deps.settings()
             if (!settings.isConfigured) {
                 halt("Relay URL and device token are not set")
                 return@launch
@@ -131,7 +168,7 @@ class RelayConnection(context: Context, private val scope: CoroutineScope) {
             halt(permanent)
             return
         }
-        val wait = synchronized(this) { Backoff.delayMs(attempt++) }
+        val wait = synchronized(this) { deps.backoffMs(attempt++) }
         RelayStatus.set(RelayPhase.OFFLINE, "Reconnecting in ${(wait + 999) / 1000}s", reason)
         synchronized(this) {
             reconnectJob?.cancel()
@@ -146,11 +183,11 @@ class RelayConnection(context: Context, private val scope: CoroutineScope) {
     private suspend fun hello(): String = RelayProtocol.encodeHello(
         RelayProtocol.Hello(
             device = RelayProtocol.Device(
-                id = store.deviceId(),
-                model = Build.MODEL,
-                appVersion = BuildConfig.VERSION_NAME,
+                id = deps.deviceId(),
+                model = deps.deviceModel(),
+                appVersion = deps.appVersion,
             ),
-            timezone = ZoneId.systemDefault().id,
+            timezone = deps.timezone().id,
             tools = registry.manifest(),
         )
     )
@@ -160,7 +197,7 @@ class RelayConnection(context: Context, private val scope: CoroutineScope) {
             val result = try {
                 withTimeout(call.timeoutMs) {
                     callPermits.withPermit {
-                        val outcome = registry.call(call.tool, call.arguments) { envFactory.create() }
+                        val outcome = registry.call(call.tool, call.arguments) { deps.toolEnv() }
                         if (outcome.isError) RelayProtocol.error(call.id, outcome.text)
                         else RelayProtocol.success(call.id, outcome.text)
                     }

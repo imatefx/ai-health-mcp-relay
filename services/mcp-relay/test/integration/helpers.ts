@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { WebSocket } from "ws";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createApp, type AppOptions } from "../src/broker.js";
+import { createApp, type AppOptions } from "../../src/broker.js";
 
 export const DEVICE_TOKEN = "device-token-0123456789abcdef";
 export const STATIC_MCP_TOKEN = "static-mcp-token-0123456789ab";

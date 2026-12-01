@@ -1,3 +1,5 @@
 packages:
   - "packages/*"
   - "services/*"
+  # Black-box end-to-end suites (private, never published).
+  - "e2e"

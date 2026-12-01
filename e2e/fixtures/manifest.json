@@ -1,0 +1,282 @@
+[
+  {
+    "name": "get_health_overview",
+    "title": "Health data overview",
+    "description": "Start here. Returns the phone's local date, IANA timezone and UTC offset, whether Health Connect is available, which data types the app may read (granted vs missing), and whether background and history reads are available/granted. Without the history permission Health Connect only allows reading data from up to 30 days before the app's first permission grant. All other tools use local YYYY-MM-DD dates in this timezone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Health data overview",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_daily_summaries",
+    "title": "Daily summaries",
+    "description": "Per local calendar day: steps, distanceKm, activeKcal, totalKcal, exerciseMinutes, sleepMinutes (sleep sessions ending that day), heart rate min/avg/max, resting heart rate avg, hydrationLiters, foodEnergyKcal, and the apps that contributed (dataOrigins). Totals come from Health Connect's aggregate API, de-duplicated across apps by the user's app priority. Metrics without permission are null and listed in skippedMetrics. Default last 7 days, max 92.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: the last 7 days ending today. Max span 92 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Daily summaries",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_sleep_sessions",
+    "title": "Sleep sessions",
+    "description": "Sleep sessions dated by the local date they end on (a night ending this morning is today's). Each has local start/end, inBedMinutes, asleepMinutes (in bed minus awake/awake_in_bed/out_of_bed stages when stages exist, otherwise equal to inBed), minutes per stage (awake, sleeping, out_of_bed, light, deep, rem, awake_in_bed, unknown) and the source app. Several apps may record the same night; check 'source'. Default last 7 days, max 92.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: the last 7 days ending today. Max span 92 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Sleep sessions",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_exercise_sessions",
+    "title": "Exercise sessions",
+    "description": "Workouts dated by local start date: exercise type (name and Health Connect int), title, local start/end, durationMinutes, source app, plus best-effort distanceKm, activeKcal and heart rate avg/max aggregated over the session's time window (de-duplicated across apps; omitted without permission). Default last 14 days, max 366. At most 300 sessions (newest first); 'truncated' says if more exist.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: the last 14 days ending today. Max span 366 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Exercise sessions",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_heart_rate",
+    "title": "Heart rate",
+    "description": "Heart rate min/avg/max bpm per bucket (aggregate API, de-duplicated across apps). bucket=day (default): one row per local date, default last 7 days, max 92. bucket=hour: one row per local hour labelled YYYY-MM-DDTHH:00, default today only, max 7 days. Also returns per-day resting heart rate (avg) and HRV RMSSD in ms (avg/min/max of readings) when permitted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: last 7 days for bucket=day, today for bucket=hour. Max span 92 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        },
+        "bucket": {
+          "type": "string",
+          "enum": [
+            "day",
+            "hour"
+          ],
+          "default": "day",
+          "description": "Aggregation bucket. hour allows at most 7 days."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Heart rate",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_vitals",
+    "title": "Vitals (SpO2, blood pressure)",
+    "description": "Individual oxygen saturation (percent) and blood pressure (systolic/diastolic mmHg, body position, measurement location) readings with local time and source app. Default last 30 days, max 366. At most 2000 readings per kind (oldest first); 'truncated' flags more.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: the last 30 days ending today. Max span 366 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Vitals (SpO2, blood pressure)",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_body_measurements",
+    "title": "Body measurements",
+    "description": "Individual weight (kg), body fat (percent) and height (meters) readings with local time and source app. Default last 90 days, max 731. At most 2000 readings per kind; 'truncated' flags more.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: the last 90 days ending today. Max span 731 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Body measurements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_nutrition",
+    "title": "Nutrition",
+    "description": "Logged meals (local time, name, mealType, kcal, protein/fat/carbs grams, source app) plus per-day totals of energy, protein, fat, carbs and hydration from the aggregate API (de-duplicated across apps; use the totals rather than summing meals). Default last 7 days, max 92. At most 2000 meals.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: the last 7 days ending today. Max span 92 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Nutrition",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_raw_records",
+    "title": "Raw Health Connect records",
+    "description": "Raw records of one type exactly as stored in Health Connect (UTC start/end, zoneOffset, source app, type-specific data), oldest first. WARNING: raw records from different apps can overlap (e.g. Samsung Health and Google Fit both writing steps) and must not be summed; use get_daily_summaries or the other aggregate tools for totals. Default today only, max 31 days, limit default 100, max 500.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "steps",
+            "distance",
+            "active_calories",
+            "total_calories",
+            "exercise",
+            "sleep",
+            "heart_rate",
+            "resting_heart_rate",
+            "hrv_rmssd",
+            "oxygen_saturation",
+            "blood_pressure",
+            "weight",
+            "body_fat",
+            "height",
+            "nutrition",
+            "hydration"
+          ],
+          "description": "Record type."
+        },
+        "from": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "First local date (inclusive, YYYY-MM-DD, phone's timezone). Default: today. Max span 31 days."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Last local date (inclusive, YYYY-MM-DD). Default: today. If only 'to' is given, the default span ending on 'to' is used."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100,
+          "description": "Maximum number of records to return."
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Raw Health Connect records",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  }
+]

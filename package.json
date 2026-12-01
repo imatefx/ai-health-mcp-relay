@@ -5,7 +5,11 @@
   "scripts": {
     "build": "pnpm -r build",
     "dev": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm --filter mcp-relay dev",
-    "test": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm -r test",
+    "test": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm --filter @imatefx/health-mcp-relay-core --filter mcp-relay test",
+    "test:unit": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm --filter @imatefx/health-mcp-relay-core --filter mcp-relay test:unit",
+    "test:integration": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm --filter mcp-relay test:integration",
+    "test:e2e": "pnpm --filter e2e e2e:docker",
+    "coverage": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm --filter @imatefx/health-mcp-relay-core --filter mcp-relay test:coverage",
     "typecheck": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm -r typecheck"
   },
   "pnpm": {

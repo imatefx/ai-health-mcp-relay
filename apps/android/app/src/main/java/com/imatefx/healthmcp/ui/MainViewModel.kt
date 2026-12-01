@@ -8,6 +8,7 @@ import com.imatefx.healthmcp.data.Settings
 import com.imatefx.healthmcp.data.SettingsStore
 import com.imatefx.healthmcp.health.HealthConnectGateway
 import com.imatefx.healthmcp.relay.RelayService
+import com.imatefx.healthmcp.relay.RelayPhase
 import com.imatefx.healthmcp.relay.RelayState
 import com.imatefx.healthmcp.relay.RelayStatus
 import com.imatefx.healthmcp.relay.tools.ToolEnvFactory
@@ -83,6 +84,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             store.setRelay(url, token)
             store.setKeepConnected(enabled)
             if (enabled) RelayService.start(getApplication()) else RelayService.stop(getApplication())
+        }
+    }
+
+    /** Paired mode: flips Keep connected without touching the stored relay credentials. */
+    fun setKeepConnected(enabled: Boolean) {
+        viewModelScope.launch {
+            store.setKeepConnected(enabled)
+            if (enabled) RelayService.start(getApplication()) else RelayService.stop(getApplication())
+        }
+    }
+
+    /**
+     * Forgets the pairing (relay URL and token) and stops the service. The settings are cleared first so the boot
+     * receiver or a late reconnect cannot bring the old connection back.
+     */
+    fun unpair() {
+        viewModelScope.launch {
+            store.unpair()
+            RelayService.stop(getApplication())
+            RelayStatus.set(RelayPhase.OFFLINE, "Unpaired")
         }
     }
 

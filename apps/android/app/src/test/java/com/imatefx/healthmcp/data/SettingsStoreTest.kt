@@ -82,6 +82,28 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun unpairingForgetsTheRelayAndStopsAutoConnecting() = runBlocking {
+        val id = store.deviceId()
+        store.setPaired("https://cloud.example.com", "paired-token")
+        store.unpair()
+        val s = store.current()
+        assertEquals("", s.relayUrl)
+        assertEquals("", s.deviceToken)
+        assertFalse(s.isConfigured)
+        assertFalse(s.keepConnected)
+        assertFalse(s.paired)
+        assertFalse(s.revoked)
+        // The installation id survives, so pairing again reports the same phone.
+        assertEquals(id, store.deviceId())
+
+        // Unpairing also clears an earlier "removed from your account" notice.
+        store.setPaired("https://cloud.example.com", "paired-token")
+        store.markRevoked()
+        store.unpair()
+        assertFalse(store.current().revoked)
+    }
+
+    @Test
     fun revocationClearsTheTokenAndStopsAutoConnecting() = runBlocking {
         store.setPaired("https://cloud.example.com", "paired-token")
         store.markRevoked()

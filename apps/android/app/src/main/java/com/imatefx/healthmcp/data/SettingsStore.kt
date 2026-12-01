@@ -85,6 +85,20 @@ class SettingsStore(context: Context) {
         }
     }
 
+    /**
+     * The user unpaired this phone: forget the relay address and token, stop auto-connecting and clear the pairing
+     * and revoked flags, so the app is back to its first-run state. The device id is kept.
+     */
+    suspend fun unpair() {
+        store.edit {
+            it[RELAY_URL] = ""
+            it[DEVICE_TOKEN] = ""
+            it[KEEP_CONNECTED] = false
+            it[PAIRED] = false
+            it[REVOKED] = false
+        }
+    }
+
     suspend fun setKeepConnected(enabled: Boolean) {
         store.edit { it[KEEP_CONNECTED] = enabled }
     }

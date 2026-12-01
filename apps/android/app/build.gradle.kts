@@ -14,8 +14,11 @@ android {
         applicationId = "com.imatefx.healthmcp"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+
+        // Hosted relay pre-filled for "Pair with code"; self-hosters can still enter their own address.
+        buildConfigField("String", "DEFAULT_RELAY_URL", "\"https://health.imatefx.com\"")
 
         // Instrumented e2e tests (src/androidTest): seed Health Connect on an emulator and run the tools.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

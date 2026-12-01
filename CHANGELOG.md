@@ -17,6 +17,13 @@ under **Unreleased**. Releases are tagged per component:
 - README links the hosted beta and its privacy, terms, support and account-deletion pages; ChatGPT connector steps.
 - README header: link rows and example questions centred; tagline no longer Claude-only.
 
+## Android app 0.3.4 - 2026-12-01
+
+### Changed
+- New app icon and logo: an adaptive launcher icon (with an Android 13+ themed-icon layer), a matching
+  notification icon and home-screen header mark, the Play Store icon (`apps/android/play/icon-512.png`, rendered by
+  `apps/android/play/render-icon.sh`) and the README logo (`docs/images/logo.svg`).
+
 ## Android app 0.3.3 - 2026-12-01
 
 ### Added

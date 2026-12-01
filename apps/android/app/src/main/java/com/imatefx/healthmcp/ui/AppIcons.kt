@@ -1,7 +1,11 @@
 package com.imatefx.healthmcp.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
@@ -82,6 +86,71 @@ object AppIcons {
         "M3.5 13h3.62l1.93-4.34 3.04 9.12c.14.41.52.69.95.69h.04c.45-.02.82-.33.93-.77L15.86 11H20.5v-2h-5.42" +
             "c-.46 0-.86.31-.97.76l-1.09 4.37-2.99-8.98c-.13-.39-.49-.67-.9-.68-.42-.03-.8.21-.97.59L6.47 11H3.5v2z",
     )
+
+    /**
+     * The product logo (docs/images/logo.svg, 128-unit grid): emerald tile, the phone (white) and AI (amber)
+     * strands of a heart joined at a node, and a pulse line. The SVG's blur shadow and node glow are approximated
+     * with translucent offset strokes and a halo.
+     */
+    val Logo by lazy {
+        val tile = "M30,0H98A30,30 0 0 1 128,30V98A30,30 0 0 1 98,128H30A30,30 0 0 1 0,98V30A30,30 0 0 1 30,0Z"
+        val left = "M64,102L26,64A19,19 0 0 1 53,37L64,48"
+        val right = "M64,102L102,64A19,19 0 0 0 75,37L64,48"
+        val pulse = "M40,70H52L57,61L64,79L70,68H88"
+        val shadow = Color(0xFF032A20)
+        fun ImageVector.Builder.stroke(d: String, brush: Brush, width: Float) = addPath(
+            pathData = addPathNodes(d),
+            stroke = brush,
+            strokeLineWidth = width,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+        ImageVector.Builder(defaultWidth = 48.dp, defaultHeight = 48.dp, viewportWidth = 128f, viewportHeight = 128f)
+            .addPath(
+                pathData = addPathNodes(tile),
+                fill = Brush.linearGradient(
+                    0f to Color(0xFF14A07D),
+                    0.55f to Color(0xFF0D7A5F),
+                    1f to Color(0xFF094A3B),
+                    start = Offset.Zero,
+                    end = Offset(128f, 128f),
+                ),
+            )
+            .addPath(
+                pathData = addPathNodes(tile),
+                fill = Brush.radialGradient(
+                    0f to Color.White.copy(alpha = 0.28f),
+                    0.6f to Color.Transparent,
+                    center = Offset(38.4f, 25.6f),
+                    radius = 115.2f,
+                ),
+            )
+            .addPath(
+                pathData = addPathNodes(
+                    "M30,1H98A29,29 0 0 1 127,30V98A29,29 0 0 1 98,127H30A29,29 0 0 1 1,98V30A29,29 0 0 1 30,1Z",
+                ),
+                stroke = SolidColor(Color.White.copy(alpha = 0.14f)),
+                strokeLineWidth = 2f,
+            )
+            .addGroup(translationY = 3.5f)
+            .stroke("$left$right", SolidColor(shadow.copy(alpha = 0.15f)), 13f)
+            .stroke("$left$right", SolidColor(shadow.copy(alpha = 0.2f)), 10f)
+            .stroke(pulse, SolidColor(shadow.copy(alpha = 0.25f)), 7f)
+            .clearGroup()
+            .stroke(left, Brush.verticalGradient(listOf(Color.White, Color(0xFFE3F4EE)), 31f, 102f), 9f)
+            .stroke(right, Brush.verticalGradient(listOf(Color(0xFFFFD978), Color(0xFFF2AE2E)), 31f, 102f), 9f)
+            .stroke(pulse, SolidColor(Color.White), 5f)
+            .addPath(
+                pathData = addPathNodes("M64,35A13,13 0 1 1 64,61A13,13 0 1 1 64,35Z"),
+                fill = SolidColor(Color.White.copy(alpha = 0.08f)),
+            )
+            .addPath(
+                pathData = addPathNodes("M64,38A10,10 0 1 1 64,58A10,10 0 1 1 64,38Z"),
+                fill = SolidColor(Color.White.copy(alpha = 0.12f)),
+            )
+            .addPath(pathData = addPathNodes("M64,41A7,7 0 1 1 64,55A7,7 0 1 1 64,41Z"), fill = SolidColor(Color.White))
+            .build()
+    }
 
     private fun icon(pathData: String) = lazy {
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)

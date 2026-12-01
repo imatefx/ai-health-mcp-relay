@@ -1,10 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground: the logo strands, node and pulse (128-unit logo space) scaled into the 66 dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,76 L36,58 C30,52 30,43 36,38 C41,34 48,35 54,42 C60,35 67,34 72,38 C78,43 78,52 72,58 Z" />
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateX="14.32"
+        android:translateY="12.65">
+        <!-- Drop shadow, faked as offset dark strokes (vector drawables have no blur). -->
+        <group android:translateY="3.5">
+            <path
+                android:pathData="M64,102 L26,64 A19,19 0 0 1 53,37 L64,48 M64,102 L102,64 A19,19 0 0 0 75,37 L64,48"
+                android:strokeWidth="13"
+                android:strokeColor="#26032A20"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M64,102 L26,64 A19,19 0 0 1 53,37 L64,48 M64,102 L102,64 A19,19 0 0 0 75,37 L64,48"
+                android:strokeWidth="10"
+                android:strokeColor="#33032A20"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M40,70 H52 L57,61 L64,79 L70,68 H88"
+                android:strokeWidth="7"
+                android:strokeColor="#40032A20"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+        <!-- Phone strand (left). -->
+        <path
+            android:pathData="M64,102 L26,64 A19,19 0 0 1 53,37 L64,48"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="31"
+                    android:endX="0"
+                    android:endY="102">
+                    <item android:offset="0" android:color="#FFFFFFFF" />
+                    <item android:offset="1" android:color="#FFE3F4EE" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- AI strand (right). -->
+        <path
+            android:pathData="M64,102 L102,64 A19,19 0 0 0 75,37 L64,48"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="31"
+                    android:endX="0"
+                    android:endY="102">
+                    <item android:offset="0" android:color="#FFFFD978" />
+                    <item android:offset="1" android:color="#FFF2AE2E" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M40,70 H52 L57,61 L64,79 L70,68 H88"
+            android:strokeWidth="5"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Node glow, then the node. -->
+        <path
+            android:pathData="M64,35 A13,13 0 1 1 64,61 A13,13 0 1 1 64,35 Z"
+            android:fillColor="#14FFFFFF" />
+        <path
+            android:pathData="M64,38 A10,10 0 1 1 64,58 A10,10 0 1 1 64,38 Z"
+            android:fillColor="#1FFFFFFF" />
+        <path
+            android:pathData="M64,41 A7,7 0 1 1 64,55 A7,7 0 1 1 64,41 Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
 </vector>

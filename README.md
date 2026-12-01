@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/logo.svg" width="96" height="96" alt="AI Health MCP Relay logo" />
+
 # AI Health MCP Relay
 
 **Ask your AI about your health: steps, sleep, heart rate, workouts. Answers come live from your own phone.**

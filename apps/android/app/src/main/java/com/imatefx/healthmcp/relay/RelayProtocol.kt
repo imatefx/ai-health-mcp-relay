@@ -16,6 +16,9 @@ object RelayProtocol {
     const val CLOSE_REPLACED = 4000
     const val CLOSE_BAD_HELLO = 4002
 
+    /** Hosted relay only: this phone's pairing was revoked (or its account deleted). Never reconnect. */
+    const val CLOSE_REVOKED = 4003
+
     val json = Json {
         encodeDefaults = true
         explicitNulls = false

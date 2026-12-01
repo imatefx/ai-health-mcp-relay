@@ -22,6 +22,7 @@ Authorization: Bearer <DEVICE_TOKEN>
 
 - The server rejects the upgrade with HTTP 401 for a bad token, before any WebSocket is created.
 - **One phone at a time.** A new authenticated connection replaces the old one. The old socket is closed with code `4000` ("replaced"). Calls in flight on the old socket fail.
+- **Revoked:** a server that supports pairing (see *Pairing (optional)*) closes the socket with code `4003` ("revoked") when the device is removed or its account is deleted.
 - **Keepalive:** the server sends a WebSocket ping every 25 s and closes the connection if no pong arrives within 60 s. The phone should also set a client ping interval (OkHttp `pingInterval(20s)`).
 - **Reconnect:** the phone reconnects with exponential backoff (1 s doubling to a 60 s cap, with jitter), and immediately when the network comes back.
 - **Size limit:** the maximum frame is 8 MiB. Tools must keep results well under this (see *Result size*).
@@ -106,6 +107,60 @@ Tool-level failure, shown to Claude as `isError: true`. Use this for things like
 - **`get_phone_status`:**
   - Answered by the server itself.
   - Returns `{ connected, lastSeenAt, device, timezone, toolCount }`.
+
+## Close codes
+
+| Code | Meaning | Phone behaviour |
+|---|---|---|
+| `4000` | Replaced by a newer connection for the same account | Stop reconnecting until the user starts the relay again |
+| `4002` | Invalid `hello` (or, on a hosted relay, a different `device.id` than the paired one) | Stop reconnecting |
+| `4003` | Revoked: the device was removed or its account deleted (pairing servers only) | Clear the device token, stop reconnecting, turn auto-connect off and tell the user to pair again |
+
+Any other close, and network errors, are retried with backoff. HTTP 401 at the upgrade stops reconnecting; if the token came from pairing, the phone treats it like `4003`.
+
+## Pairing (optional)
+
+A self-hosted relay is configured by typing its URL and a shared `DEVICE_TOKEN` into the phone. A hosted, multi-user relay can instead hand out one-time pairing codes, so each phone gets its own device token without the user ever seeing it. The self-host relay does not implement pairing; the phone supports both.
+
+### Pairing link
+
+The relay's dashboard shows the code and a link (also as a QR code):
+
+```
+aihealthmcp://pair?relay=<url-encoded relay base URL>&code=XXXX-XXXX
+```
+
+The phone:
+
+- accepts only `https://` relay URLs (debug builds also allow `http://` to `localhost`, `127.0.0.1` and `10.0.2.2`), and rejects URLs with credentials, a query or a fragment;
+- always shows the relay host and asks the user to confirm before redeeming, so a link can't silently re-point the phone;
+- also offers manual entry of the relay URL and the code.
+
+Codes are 8 characters of Crockford base32, shown as `XXXX-XXXX`. Both sides normalise them: upper case, dashes removed, `I`/`L` → `1`, `O` → `0`.
+
+### Redeem
+
+```
+POST <relay>/api/pair/redeem
+Content-Type: application/json
+
+{ "code": "XXXX-XXXX", "device": { "installationId": "stable-uuid", "model": "SM-S928B", "appVersion": "0.2.0" } }
+```
+
+- `installationId` is the same stable id the phone sends as `hello.device.id`.
+- No cookies or other credentials are sent.
+
+| Response | Meaning |
+|---|---|
+| `200 { "deviceId", "deviceToken", "relayUrl" }` | Paired. `deviceToken` is shown only once; the phone stores it and connects to `relayUrl`'s `/device/ws` with it. |
+| `400 { "error": "invalid_code" }` | Unknown, expired or already used code (all indistinguishable) |
+| `429` | Too many attempts (rate limited per IP) |
+
+The phone uses the returned `relayUrl` only when it has the same scheme and host as the URL the user confirmed; otherwise it keeps the confirmed URL. After pairing it stores the URL and token and turns on auto-connect.
+
+### Revocation
+
+When a paired device is removed, the server closes its live socket with `4003` and rejects later upgrades with HTTP 401. The phone clears its token, stops reconnecting and shows "This phone was removed from your account. Pair again."
 
 ## Phone-side tool conventions
 

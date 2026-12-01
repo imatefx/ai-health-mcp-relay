@@ -75,6 +75,7 @@ class RelayConnectionTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val http = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
     private val backoffAttempts = CopyOnWriteArrayList<Int>()
+    private val revocations = AtomicInteger()
 
     @Volatile private var settings = Settings(relayUrl = "", deviceToken = TOKEN, keepConnected = true)
     private var connection: RelayConnection? = null
@@ -160,6 +161,7 @@ class RelayConnectionTest {
             toolEnv = env,
             http = http,
             backoffMs = { attempt -> backoffAttempts += attempt; backoff(attempt) },
+            onRevoked = { revocations.incrementAndGet() },
         ),
     ).also { connection = it }
 
@@ -384,6 +386,13 @@ class RelayConnectionTest {
 
     // --- permanent failures --------------------------------------------------------------------------------
 
+    /** onRevoked runs in a coroutine launched right after the halt status is published. */
+    private fun awaitRevocations(expected: Int) {
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (revocations.get() < expected && System.currentTimeMillis() < deadline) Thread.onSpinWait()
+        assertEquals(expected, revocations.get())
+    }
+
     private fun assertHaltsOnServerClose(code: Int, reason: String, expectedError: String) {
         val side = upgrade()
         connection().start()
@@ -426,6 +435,56 @@ class RelayConnectionTest {
         scheduler.runCurrent()
         assertNoRequest()
         assertEquals(emptyList<Int>(), backoffAttempts.toList())
+    }
+
+    @Test
+    fun http401InSelfHostModeIsNotARevocation() {
+        httpStatus(401)
+        connection().start()
+        takeRequest()
+        awaitStatus { it.detail == "Not reconnecting" }
+        assertEquals(0, revocations.get())
+    }
+
+    @Test
+    fun closeCode4003RevokedClearsThePairingAndStopsReconnecting() {
+        settings = settings.copy(paired = true)
+        assertHaltsOnServerClose(4003, "revoked", RelayConnection.REVOKED_MESSAGE)
+        awaitRevocations(1)
+    }
+
+    @Test
+    fun closeCode4003IsARevocationEvenWithoutThePairedFlag() {
+        assertHaltsOnServerClose(4003, "revoked", "This phone was removed from your account. Pair again.")
+        awaitRevocations(1)
+    }
+
+    @Test
+    fun http401AtUpgradeAfterPairingIsARevocation() {
+        settings = settings.copy(paired = true)
+        httpStatus(401)
+        connection().start()
+        takeRequest()
+
+        val state = awaitStatus { it.phase == RelayPhase.OFFLINE && it.detail == "Not reconnecting" }
+        assertEquals(RelayConnection.REVOKED_MESSAGE, state.lastError)
+        awaitRevocations(1)
+        upgrade()
+        scheduler.advanceTimeBy(TimeUnit.HOURS.toMillis(1))
+        scheduler.runCurrent()
+        assertNoRequest()
+        assertEquals(emptyList<Int>(), backoffAttempts.toList())
+    }
+
+    @Test
+    fun otherHttpErrorsAfterPairingStillReconnect() {
+        settings = settings.copy(paired = true)
+        httpStatus(503)
+        connection().start()
+        takeRequest()
+        awaitStatus { it.detail?.startsWith("Reconnecting in") == true }
+        assertEquals(0, revocations.get())
+        assertEquals(listOf(0), backoffAttempts.toList())
     }
 
     @Test

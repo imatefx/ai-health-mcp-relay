@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imatefx.healthmcp.health.HealthConnectGateway.Availability
 import com.imatefx.healthmcp.health.HealthPermissions
+import com.imatefx.healthmcp.relay.RelayConnection
 import com.imatefx.healthmcp.relay.RelayPhase
 import com.imatefx.healthmcp.relay.RelayState
 import java.text.DateFormat
@@ -142,6 +143,21 @@ private fun MainScreen(vm: MainViewModel) {
 
             val loaded = settings
             if (loaded != null) {
+                if (loaded.revoked) {
+                    Section("Phone removed") {
+                        Text(RelayConnection.REVOKED_MESSAGE, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                Section("Pair with your account") {
+                    Text(
+                        if (loaded.paired) "Paired with ${loaded.relayUrl}."
+                        else "Using a hosted relay? Create a pairing code on its dashboard and enter it here, or " +
+                            "open the pairing link on this phone."
+                    )
+                    Button(onClick = { context.startActivity(Intent(context, PairActivity::class.java)) }) {
+                        Text("Pair with code")
+                    }
+                }
                 RelaySection(
                     initialUrl = loaded.relayUrl,
                     initialToken = loaded.deviceToken,

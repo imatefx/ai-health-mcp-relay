@@ -18,6 +18,10 @@ data class Settings(
     val relayUrl: String,
     val deviceToken: String,
     val keepConnected: Boolean,
+    /** True when [relayUrl] and [deviceToken] came from redeeming a pairing code (hosted relay). */
+    val paired: Boolean = false,
+    /** True after the hosted relay revoked this phone (close 4003, or 401 after pairing); cleared by pairing again. */
+    val revoked: Boolean = false,
 ) {
     val isConfigured: Boolean get() = relayUrl.isNotBlank() && deviceToken.isNotBlank()
 }
@@ -36,15 +40,48 @@ class SettingsStore(context: Context) {
             relayUrl = p[RELAY_URL].orEmpty(),
             deviceToken = p[DEVICE_TOKEN].orEmpty(),
             keepConnected = p[KEEP_CONNECTED] ?: false,
+            paired = p[PAIRED] ?: false,
+            revoked = p[REVOKED] ?: false,
         )
     }
 
     suspend fun current(): Settings = settings.first()
 
+    /**
+     * Self-host mode: the user typed the URL and token. If either value changes, the settings no longer
+     * describe a paired phone, so the pairing flags are cleared; re-saving the same values keeps them.
+     */
     suspend fun setRelay(url: String, token: String) {
+        val newUrl = url.trim().trimEnd('/')
+        val newToken = token.trim()
+        store.edit {
+            if (it[RELAY_URL].orEmpty() != newUrl || it[DEVICE_TOKEN].orEmpty() != newToken) {
+                it[PAIRED] = false
+                it[REVOKED] = false
+            }
+            it[RELAY_URL] = newUrl
+            it[DEVICE_TOKEN] = newToken
+        }
+    }
+
+    /** Cloud mode: stores the credentials from a redeemed pairing code and turns Keep connected on. */
+    suspend fun setPaired(url: String, token: String) {
         store.edit {
             it[RELAY_URL] = url.trim().trimEnd('/')
             it[DEVICE_TOKEN] = token.trim()
+            it[KEEP_CONNECTED] = true
+            it[PAIRED] = true
+            it[REVOKED] = false
+        }
+    }
+
+    /** The relay removed this phone: forget the token, stop auto-connecting and remember to tell the user. */
+    suspend fun markRevoked() {
+        store.edit {
+            it[DEVICE_TOKEN] = ""
+            it[KEEP_CONNECTED] = false
+            it[PAIRED] = false
+            it[REVOKED] = true
         }
     }
 
@@ -67,5 +104,7 @@ class SettingsStore(context: Context) {
         val DEVICE_TOKEN = stringPreferencesKey("device_token")
         val KEEP_CONNECTED = booleanPreferencesKey("keep_connected")
         val DEVICE_ID = stringPreferencesKey("device_id")
+        val PAIRED = booleanPreferencesKey("paired")
+        val REVOKED = booleanPreferencesKey("revoked")
     }
 }

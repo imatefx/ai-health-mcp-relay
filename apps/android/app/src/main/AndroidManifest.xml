@@ -55,6 +55,23 @@
             </intent-filter>
         </activity>
 
+        <!-- Cloud mode pairing: aihealthmcp://pair?relay=<https url>&code=<code>. Exported so the browser or a QR
+             scanner can open it; the activity validates the link and always asks the user to confirm the relay
+             host before anything is sent. Also opened from MainActivity for manual "Pair with code" entry. -->
+        <activity
+            android:name=".ui.PairActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="pair"
+                    android:scheme="aihealthmcp" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".relay.RelayService"
             android:exported="false"

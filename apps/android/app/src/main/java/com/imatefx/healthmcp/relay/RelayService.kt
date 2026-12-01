@@ -39,7 +39,8 @@ class RelayService : Service() {
         super.onCreate()
         createChannel()
         startInForeground(RelayStatus.state.value)
-        connection = RelayConnection(this, scope)
+        // Revoked by the hosted relay: the token is already cleared and Keep connected is off, so stop too.
+        connection = RelayConnection(this, scope) { stopSelf() }
         scope.launch {
             RelayStatus.state.collect { state ->
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(state))

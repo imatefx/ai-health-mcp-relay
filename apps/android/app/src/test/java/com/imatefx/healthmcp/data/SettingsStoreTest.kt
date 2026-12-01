@@ -61,4 +61,44 @@ class SettingsStoreTest {
         store.setRelay("", "device-token-123456")
         assertFalse(store.current().isConfigured)
     }
+
+    @Test
+    fun pairingStoresCredentialsAndTurnsKeepConnectedOn() = runBlocking {
+        store.setKeepConnected(false)
+        store.setPaired(" https://cloud.example.com/ ", " paired-token ")
+        val s = store.current()
+        assertEquals("https://cloud.example.com", s.relayUrl)
+        assertEquals("paired-token", s.deviceToken)
+        assertTrue(s.keepConnected)
+        assertTrue(s.paired)
+        assertFalse(s.revoked)
+
+        // Re-saving the same values from the self-host form (e.g. toggling Keep connected) keeps cloud mode.
+        store.setRelay("https://cloud.example.com", "paired-token")
+        assertTrue(store.current().paired)
+        // Typing different self-host credentials leaves cloud mode.
+        store.setRelay("https://self.example.com", "paired-token")
+        assertFalse(store.current().paired)
+    }
+
+    @Test
+    fun revocationClearsTheTokenAndStopsAutoConnecting() = runBlocking {
+        store.setPaired("https://cloud.example.com", "paired-token")
+        store.markRevoked()
+        val s = store.current()
+        assertEquals("https://cloud.example.com", s.relayUrl)
+        assertEquals("", s.deviceToken)
+        assertFalse(s.isConfigured)
+        assertFalse(s.keepConnected)
+        assertFalse(s.paired)
+        assertTrue(s.revoked)
+
+        // Pairing again clears the notice.
+        store.setPaired("https://cloud.example.com", "new-token")
+        assertFalse(store.current().revoked)
+        store.markRevoked()
+        // So does entering self-host credentials.
+        store.setRelay("https://self.example.com", "self-token")
+        assertFalse(store.current().revoked)
+    }
 }

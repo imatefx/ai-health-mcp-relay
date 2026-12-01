@@ -31,12 +31,17 @@ import java.util.concurrent.TimeUnit
  *
  * Permanent failures (401, close 4000 "replaced", close 4002 bad hello) halt reconnection until [start] is
  * called again, so two phones or a bad token do not loop forever.
+ *
+ * Revocation (hosted relay, docs/relay-protocol.md "Pairing"): close 4003, or HTTP 401 at the upgrade while the
+ * settings come from a pairing, halts with [REVOKED_MESSAGE] and runs [Dependencies.onRevoked], which clears the
+ * token and turns Keep connected off.
  */
 class RelayConnection internal constructor(
     private val scope: CoroutineScope,
     private val deps: Dependencies,
 ) {
-    constructor(context: Context, scope: CoroutineScope) : this(scope, Dependencies.forApp(context.applicationContext))
+    constructor(context: Context, scope: CoroutineScope, afterRevoked: () -> Unit = {}) :
+        this(scope, Dependencies.forApp(context.applicationContext, afterRevoked))
 
     /**
      * Everything the connection talks to besides the socket protocol itself. Production wiring is [forApp]; JVM
@@ -52,9 +57,11 @@ class RelayConnection internal constructor(
         val toolEnv: suspend () -> ToolEnv,
         val http: OkHttpClient,
         val backoffMs: (attempt: Int) -> Long,
+        /** The relay revoked this phone: persist that (clear the token, stop auto-connecting). */
+        val onRevoked: suspend () -> Unit = {},
     ) {
         companion object {
-            fun forApp(appContext: Context): Dependencies {
+            fun forApp(appContext: Context, afterRevoked: () -> Unit = {}): Dependencies {
                 val store = SettingsStore(appContext)
                 val envFactory = ToolEnvFactory(appContext)
                 return Dependencies(
@@ -71,6 +78,10 @@ class RelayConnection internal constructor(
                         .readTimeout(0, TimeUnit.MILLISECONDS)
                         .build(),
                     backoffMs = { attempt -> Backoff.delayMs(attempt) },
+                    onRevoked = {
+                        store.markRevoked()
+                        afterRevoked()
+                    },
                 )
             }
         }
@@ -86,6 +97,7 @@ class RelayConnection internal constructor(
     private var reconnectJob: Job? = null
     private var running = false
     private var halted = false
+    private var paired = false
 
     fun start() {
         synchronized(this) {
@@ -139,6 +151,7 @@ class RelayConnection internal constructor(
                 .build()
             synchronized(this@RelayConnection) {
                 if (!running || halted || socket != null) return@launch
+                paired = settings.paired
                 RelayStatus.set(RelayPhase.CONNECTING, "Connecting to ${settings.relayUrl}")
                 socket = http.newWebSocket(request, Listener())
             }
@@ -153,10 +166,16 @@ class RelayConnection internal constructor(
     }
 
     private fun onDisconnected(ws: WebSocket, closeCode: Int?, httpCode: Int?, reason: String) {
-        synchronized(this) {
+        val wasPaired = synchronized(this) {
             if (socket !== ws) return
             socket = null
             if (!running) return
+            paired
+        }
+        if (closeCode == RelayProtocol.CLOSE_REVOKED || (httpCode == 401 && wasPaired)) {
+            halt(REVOKED_MESSAGE)
+            scope.launch { deps.onRevoked() }
+            return
         }
         val permanent = when {
             httpCode == 401 -> "Unauthorized (HTTP 401): check the device token"
@@ -249,8 +268,10 @@ class RelayConnection internal constructor(
         }
     }
 
-    private companion object {
-        const val TAG = "RelayConnection"
-        const val MAX_CONCURRENT_CALLS = 4
+    companion object {
+        /** Shown when the hosted relay removed this phone (close 4003, or 401 after pairing). */
+        const val REVOKED_MESSAGE = "This phone was removed from your account. Pair again."
+        private const val TAG = "RelayConnection"
+        private const val MAX_CONCURRENT_CALLS = 4
     }
 }

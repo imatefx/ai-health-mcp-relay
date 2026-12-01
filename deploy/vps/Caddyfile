@@ -1,0 +1,23 @@
+{$RELAY_DOMAIN} {
+	encode zstd gzip
+
+	# Everything goes to the relay: OAuth endpoints, /mcp, /healthz and the phone's
+	# WebSocket at /device/ws (Caddy proxies WebSocket upgrades transparently).
+	reverse_proxy relay:3000 {
+		# Long-lived phone WebSocket: don't cut idle streams (the relay pings every 25 s).
+		stream_timeout 0
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -15,6 +15,7 @@ under **Unreleased**. Releases are tagged per component:
 
 ### Docs
 - README links the hosted beta and its privacy, terms, support and account-deletion pages; ChatGPT connector steps.
+- README header: link rows and example questions centred; tagline no longer Claude-only.
 
 ## Android app 0.3.3 - 2026-12-01
 

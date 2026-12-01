@@ -13,6 +13,8 @@ Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes t
 
 </div>
 
+📖 **[Project page](https://stalin-pereira.com/ai-health-mcp-relay/)** · [Getting started](https://stalin-pereira.com/ai-health-mcp-relay/getting-started/) · [Privacy model](https://stalin-pereira.com/ai-health-mcp-relay/privacy/) · [Self-hosting](https://stalin-pereira.com/ai-health-mcp-relay/self-hosting/) · [How I built it](https://stalin-pereira.com/building-ai-health-mcp-relay/)
+
 > *"How did I sleep this week compared to last week?"* · *"Was my resting heart rate higher on days I ran?"* · *"How many steps did I average in November?"*
 
 <p align="center">

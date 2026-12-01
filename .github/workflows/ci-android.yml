@@ -1,0 +1,143 @@
+# CI for the Android app in apps/android.
+#
+# Why there is no workflow-level `paths:` filter:
+#   If the "android" check is ever made a required status check (branch
+#   protection), a workflow skipped by `on.<event>.paths` never reports a
+#   status, so pull requests that do not touch apps/android would wait forever
+#   on a pending check. Instead the workflow always starts, a cheap "changes"
+#   job decides whether anything relevant changed (dorny/paths-filter), and the
+#   "android" job is skipped via `if:` when nothing did. GitHub reports a job
+#   skipped by a conditional as a passing check, so required checks still go
+#   green. If the "changes" job itself fails, "android" runs the full build
+#   anyway (fail-safe) instead of being skipped into a false green.
+name: CI (Android)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # paths-filter lists PR files through the API
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect Android changes
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            android:
+              - 'apps/android/**'
+              - '.github/workflows/ci-android.yml'
+
+  android:
+    name: android
+    needs: changes
+    # Run on manual dispatch, when Android files changed, or when change
+    # detection did not succeed (never turn a broken filter into a green check).
+    if: >-
+      ${{ !cancelled() && (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.result != 'success' ||
+        needs.changes.outputs.android == 'true'
+      ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/android
+    env:
+      ANDROID_PLATFORM: platforms;android-36
+      ANDROID_BUILD_TOOLS: build-tools;36.1.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Open-source GitHub Actions cache backend (not the commercial 'enhanced' default).
+          cache-provider: basic
+          # Wrapper already validated in the step above.
+          validate-wrappers: false
+
+      # ubuntu-latest (24.04) currently preinstalls android-36 and build-tools 36.1.0,
+      # so this is normally a no-op; it only installs them if the image changes.
+      - name: Ensure Android SDK platform 36 and build-tools 36.1.0
+        run: |
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$sdk" ]; then echo "::error::ANDROID_HOME is not set"; exit 1; fi
+          echo "Android SDK: $sdk"
+          if [ -f "$sdk/platforms/android-36/android.jar" ] && [ -x "$sdk/build-tools/36.1.0/aapt2" ]; then
+            echo "Platform 36 and build-tools 36.1.0 already installed."
+            exit 0
+          fi
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then sdkmanager="$(command -v sdkmanager)"; fi
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS"
+
+      - name: Build, unit test and lint
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-debug-apk
+          path: apps/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unit test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-test-reports
+          path: |
+            apps/android/app/build/reports/tests/testDebugUnitTest/
+            apps/android/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload lint report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-report
+          path: apps/android/app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 14

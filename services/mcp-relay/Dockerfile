@@ -11,7 +11,7 @@ COPY services/mcp-relay/package.json services/mcp-relay/
 RUN pnpm install --frozen-lockfile --filter mcp-relay...
 COPY packages/relay-core packages/relay-core
 COPY services/mcp-relay services/mcp-relay
-RUN pnpm --filter @imatefx/relay-core build \
+RUN pnpm --filter @imatefx/health-mcp-relay-core build \
  && pnpm --filter mcp-relay build \
  && pnpm --filter mcp-relay deploy --prod --legacy /prod
 

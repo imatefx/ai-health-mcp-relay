@@ -1,0 +1,75 @@
+name: CI (Node)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  node:
+    name: node
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Version comes from "packageManager" in the root package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Root scripts build @imatefx/health-mcp-relay-core first, then run every package.
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Check @imatefx/health-mcp-relay-core packs cleanly
+        run: |
+          set -euo pipefail
+          pnpm --filter @imatefx/health-mcp-relay-core build
+          pack_dir="$(mktemp -d)"
+          pnpm --filter @imatefx/health-mcp-relay-core pack --pack-destination "$pack_dir"
+          shopt -s nullglob
+          tarballs=("$pack_dir"/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one tarball in $pack_dir, found ${#tarballs[@]}"
+            exit 1
+          fi
+          tarball="${tarballs[0]}"
+          echo "Packed: $(basename "$tarball")"
+          contents="$(tar -tzf "$tarball")"
+          echo "$contents"
+          missing=0
+          for f in package/package.json package/dist/index.js package/dist/index.d.ts package/LICENSE; do
+            if ! grep -qxF "$f" <<<"$contents"; then
+              echo "::error::$f is missing from $(basename "$tarball")"
+              missing=1
+            fi
+          done
+          # pnpm silently falls back to the repo-root LICENSE (AGPL) if the package's own is missing.
+          if ! tar -xzOf "$tarball" package/LICENSE | grep -q "Apache License"; then
+            echo "::error::package/LICENSE in $(basename "$tarball") is not the Apache-2.0 text"
+            missing=1
+          fi
+          exit "$missing"

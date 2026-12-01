@@ -1,30 +1,55 @@
 {
-  "name": "@imatefx/relay-core",
+  "name": "@imatefx/health-mcp-relay-core",
   "version": "0.2.0",
   "description": "Transport between MCP clients and a phone running live health tools: relay protocol, device hub, MCP bridge.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "health-connect",
+    "relay",
+    "websocket",
+    "claude"
+  ],
   "license": "Apache-2.0",
+  "author": "imatefx",
+  "homepage": "https://github.com/imatefx/ai-health-mcp-relay/tree/main/packages/relay-core#readme",
+  "bugs": {
+    "url": "https://github.com/imatefx/ai-health-mcp-relay/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/imatefx/ai-health-mcp-relay.git",
+    "directory": "packages/relay-core"
+  },
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=22"
   },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
+  "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "LICENSE"
+    "!dist/**/*.map",
+    "LICENSE",
+    "README.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
-  },
-  "peerDependencies": {
-    "ws": "^8"
+    "test": "vitest run",
+    "prepack": "npm run clean && tsc -p tsconfig.build.json --sourceMap false"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -32,9 +57,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@types/ws": "^8.18.2",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "ws": "^8.23.1"
+    "vitest": "^5.1.2"
   }
 }

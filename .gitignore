@@ -12,4 +12,4 @@ apps/android/local.properties
 apps/android/.idea/
 *.iml
 .kotlin/
-data/
+/services/mcp-relay/data/

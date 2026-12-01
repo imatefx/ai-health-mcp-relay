@@ -1,3 +1,4 @@
+import { createServer, type AddressInfo } from "node:net";
 import { randomBytes } from "node:crypto";
 import { WebSocket } from "ws";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -8,10 +9,20 @@ export const DEVICE_TOKEN = "device-token-0123456789abcdef";
 export const STATIC_MCP_TOKEN = "static-mcp-token-0123456789ab";
 export const PASSWORD = "correct horse battery";
 
-let nextPort = 4100 + (process.pid % 500) * 2;
+/**
+ * An OS-assigned free port. A computed range is unsafe: it can land on ports fetch() refuses
+ * (the Fetch spec's "bad ports", e.g. 4190) or collide with other processes.
+ */
+async function freePort(): Promise<number> {
+  const srv = createServer();
+  await new Promise<void>((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  const { port } = srv.address() as AddressInfo;
+  await new Promise<void>((resolve) => srv.close(() => resolve()));
+  return port;
+}
 
 export async function startRelay(overrides: Partial<AppOptions> = {}) {
-  const port = nextPort++;
+  const port = await freePort();
   const base = `http://localhost:${port}`;
   const app = await createApp({
     port,

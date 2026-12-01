@@ -4,9 +4,9 @@
   "packageManager": "pnpm@10.28.2",
   "scripts": {
     "build": "pnpm -r build",
-    "dev": "pnpm --filter @imatefx/relay-core build && pnpm --filter mcp-relay dev",
-    "test": "pnpm --filter @imatefx/relay-core build && pnpm -r test",
-    "typecheck": "pnpm --filter @imatefx/relay-core build && pnpm -r typecheck"
+    "dev": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm --filter mcp-relay dev",
+    "test": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm -r test",
+    "typecheck": "pnpm --filter @imatefx/health-mcp-relay-core build && pnpm -r typecheck"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

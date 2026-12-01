@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.imatefx.healthmcp"
     compileSdk = 36
+    buildToolsVersion = "36.1.0"
 
     defaultConfig {
         applicationId = "com.imatefx.healthmcp"

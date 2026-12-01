@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@imatefx/relay-core": "workspace:*",
+    "@imatefx/health-mcp-relay-core": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "express": "^5.3.0",
     "jose": "^6.2.19",

@@ -1,5 +1,5 @@
 import { ServiceBroker, type BrokerOptions } from "moleculer";
-import { DeviceHub, fileManifestStore, type HubOptions } from "@imatefx/relay-core";
+import { DeviceHub, fileManifestStore, type HubOptions } from "@imatefx/health-mcp-relay-core";
 import { createApiService, MCP_PATH } from "./services/api.service.js";
 import { createRelayService } from "./services/relay.service.js";
 import { RelayOAuthProvider } from "./auth/provider.js";

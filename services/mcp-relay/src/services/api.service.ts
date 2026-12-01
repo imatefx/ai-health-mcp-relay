@@ -8,7 +8,7 @@ import { WebSocketServer } from "ws";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { getOAuthProtectedResourceMetadataUrl, mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
-import { buildMcpServer, type DeviceHub } from "@imatefx/relay-core";
+import { buildMcpServer, type DeviceHub } from "@imatefx/health-mcp-relay-core";
 import { brokerBackend } from "./broker-backend.js";
 import { SCOPE, type RelayOAuthProvider } from "../auth/provider.js";
 import { messagePage } from "../auth/pages.js";

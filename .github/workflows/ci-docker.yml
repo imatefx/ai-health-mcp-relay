@@ -1,0 +1,120 @@
+name: CI (Docker)
+
+# Builds the self-hosted relay image and smoke-tests it. Nothing is pushed to any registry.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docker:
+    name: docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      IMAGE: mcp-relay:ci
+      CONTAINER: mcp-relay-ci
+      HOST_PORT: "3000"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image (load only, no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/mcp-relay/Dockerfile
+          tags: mcp-relay:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=mcp-relay
+          cache-to: type=gha,mode=max,scope=mcp-relay
+
+      - name: Start container with throwaway secrets
+        run: |
+          set -euo pipefail
+          # Fresh random credentials per run; never stored, never reused.
+          DEVICE_TOKEN="$(openssl rand -hex 24)"
+          ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$DEVICE_TOKEN"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          DEVICE_TOKEN="$DEVICE_TOKEN" ADMIN_PASSWORD="$ADMIN_PASSWORD" docker run -d \
+            --name "$CONTAINER" \
+            -e DEVICE_TOKEN -e ADMIN_PASSWORD \
+            -p "127.0.0.1:${HOST_PORT}:3000" \
+            "$IMAGE"
+
+      - name: Wait for /healthz
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            body="$(curl -fsS "http://127.0.0.1:${HOST_PORT}/healthz" 2>/dev/null || true)"
+            if [ "$(printf '%s' "$body" | jq -c . 2>/dev/null)" = '{"ok":true}' ]; then
+              echo "healthz ok after ${i} attempt(s): $body"
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER")" != "true" ]; then
+              echo "::error::container exited before becoming healthy"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "::error::/healthz did not return {\"ok\":true} within 60s"
+          exit 1
+
+      - name: Assert container runs as non-root
+        run: |
+          set -euo pipefail
+          configured_user="$(docker inspect -f '{{.Config.User}}' "$CONTAINER")"
+          uid="$(docker exec "$CONTAINER" id -u)"
+          echo "Config.User=${configured_user} uid=${uid}"
+          if [ -z "$configured_user" ] || [ "$configured_user" = "root" ] || [ "$configured_user" = "0" ]; then
+            echo "::error::image USER is unset or root"
+            exit 1
+          fi
+          if [ "$uid" = "0" ]; then
+            echo "::error::container process runs as uid 0"
+            exit 1
+          fi
+
+      - name: Assert OAuth protected-resource metadata
+        run: |
+          set -euo pipefail
+          body="$(curl -fsS "http://127.0.0.1:${HOST_PORT}/.well-known/oauth-protected-resource/mcp")"
+          echo "$body" | jq .
+          echo "$body" | jq -e 'has("resource") and (.resource | type == "string" and length > 0)' >/dev/null
+
+      - name: Assert unauthenticated POST /mcp is rejected with 401
+        run: |
+          set -euo pipefail
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            "http://127.0.0.1:${HOST_PORT}/mcp")"
+          echo "POST /mcp without token -> HTTP ${status}"
+          [ "$status" = "401" ]
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker logs "$CONTAINER" 2>&1 || true
+
+      - name: Remove container
+        if: always()
+        run: docker rm -f "$CONTAINER" >/dev/null 2>&1 || true

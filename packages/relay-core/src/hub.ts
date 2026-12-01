@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { WebSocket } from "ws";
 import type { ManifestStore } from "./manifest-store.js";
 import { CloseCode, helloSchema, MAX_MANIFEST_BYTES, PROTOCOL_VERSION, resultSchema, type CallMessage, type Hello, type PhoneResult, type PhoneTool } from "./protocol.js";
 
@@ -20,6 +19,19 @@ export interface Manifest {
   timezone: string | null;
   tools: PhoneTool[];
   receivedAt: string;
+}
+
+/**
+ * The part of a server-side WebSocket the hub uses. The `ws` package's WebSocket satisfies it, so
+ * consumers need neither `ws` nor `@types/ws` to typecheck against this package.
+ */
+export interface RelaySocket {
+  send(data: string, cb?: (err?: Error) => void): void;
+  close(code?: number, reason?: string): void;
+  terminate(): void;
+  ping(): void;
+  // Events used: "pong", "message" (data, isBinary), "close", "error" (err).
+  on(event: string, listener: (...args: any[]) => void): unknown;
 }
 
 export interface HubStatus {
@@ -44,7 +56,7 @@ interface Pending {
 }
 
 interface Connection {
-  ws: WebSocket;
+  ws: RelaySocket;
   ready: boolean;
   lastPongAt: number;
   pending: Map<string, Pending>;
@@ -111,7 +123,7 @@ export class DeviceHub {
   }
 
   /** Take ownership of an authenticated WebSocket from the phone. */
-  attach(ws: WebSocket): void {
+  attach(ws: RelaySocket): void {
     const conn: Connection = { ws, ready: false, lastPongAt: Date.now(), pending: new Map() };
     const helloTimer = setTimeout(() => {
       if (!conn.ready) ws.close(CloseCode.HelloTimeout, "hello not received");
@@ -121,7 +133,7 @@ export class DeviceHub {
       conn.lastPongAt = Date.now();
       if (this.conn === conn) this.lastSeenAt = new Date();
     });
-    ws.on("message", (raw, isBinary) => {
+    ws.on("message", (raw: { toString(): string }, isBinary: boolean) => {
       if (isBinary) return;
       let msg: unknown;
       try {
@@ -164,7 +176,7 @@ export class DeviceHub {
         this.opts.log.info("phone disconnected");
       }
     });
-    ws.on("error", (err) => this.opts.log.warn("phone socket error", err.message));
+    ws.on("error", (err: Error) => this.opts.log.warn("phone socket error", err.message));
   }
 
   private onHello(conn: Connection, hello: Hello): void {

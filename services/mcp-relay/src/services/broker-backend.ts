@@ -1,5 +1,5 @@
 import type { ServiceBroker } from "moleculer";
-import { PhoneUnavailableError, type HubStatus, type PhoneResult, type PhoneTool, type RelayBackend } from "@imatefx/relay-core";
+import { PhoneUnavailableError, type HubStatus, type PhoneResult, type PhoneTool, type RelayBackend } from "@imatefx/health-mcp-relay-core";
 
 /** RelayBackend over the `relay.*` Moleculer actions, so MCP requests can be served by any node. */
 export function brokerBackend(broker: ServiceBroker): RelayBackend {

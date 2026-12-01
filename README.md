@@ -1,6 +1,51 @@
-# android-health-mcp
+<div align="center">
 
-Let Claude (or any MCP client) query your phone's health data **live**: Galaxy Watch / Samsung Health, Google Fit, Fitbit, and anything else that writes to **Health Connect**.
+# AI Health MCP Relay
+
+**Ask Claude about your health: steps, sleep, heart rate, workouts. Answers come live from your own phone.**
+
+Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes to **Health Connect**
+
+[![CI (Android)](https://github.com/imatefx/ai-health-mcp-relay/actions/workflows/ci-android.yml/badge.svg)](https://github.com/imatefx/ai-health-mcp-relay/actions/workflows/ci-android.yml)
+[![CI (Node)](https://github.com/imatefx/ai-health-mcp-relay/actions/workflows/ci-node.yml/badge.svg)](https://github.com/imatefx/ai-health-mcp-relay/actions/workflows/ci-node.yml)
+[![npm](https://img.shields.io/npm/v/@imatefx/health-mcp-relay-core?label=relay-core)](https://www.npmjs.com/package/@imatefx/health-mcp-relay-core)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+</div>
+
+> *"How did I sleep this week compared to last week?"* · *"Was my resting heart rate higher on days I ran?"* · *"How many steps did I average in November?"*
+
+<p align="center">
+  <img src="docs/images/home-connected.png" width="220" alt="Connected to the relay" />
+  <img src="docs/images/pair-confirm.png" width="220" alt="Pairing confirmation" />
+  <img src="docs/images/permissions.png" width="220" alt="Health Connect permissions" />
+</p>
+
+## Why it's different
+
+- 🔒 **Your data never sits on a server.** The phone answers every question live from Health Connect. The relay only forwards the question and the answer; it stores no health data.
+- 👀 **You see every request.** The notification shows which tool your AI used and when, never the values. One tap pauses access.
+- ⚡ **Works with the AI you already use.** It's a standard [MCP](https://modelcontextprotocol.io) server with OAuth 2.1: paste one URL into claude.ai, Claude Desktop or Claude Code.
+- 🧮 **Correct totals.** Uses Health Connect's aggregate API, so steps counted by both your watch and Google Fit aren't double-counted.
+- 🛠️ **Open source and self-hostable.** Run your own relay with one Docker container, or use the hosted beta.
+
+## Get started
+
+**Hosted beta (easiest):**
+1. Install the Android app (Play Store listing coming soon; build it from `apps/android` for now).
+2. Sign in at **[health.imatefx.com](https://health.imatefx.com)** with Google and choose **Pair a phone**.
+3. Scan the QR code with your phone's camera and tap **Pair**.
+4. In claude.ai: **Settings → Connectors → Add custom connector** → `https://health.imatefx.com/mcp`.
+
+**Self-hosted:** run the relay below, then in the app open **Self-hosted relay** and enter your relay URL and device token.
+
+<p align="center">
+  <img src="docs/images/home-not-paired.png" width="220" alt="Connect your AI" />
+  <img src="docs/images/pair-with-code.png" width="220" alt="Pair with code" />
+  <img src="docs/images/home-light.png" width="220" alt="Light theme" />
+</p>
+
+## How it works
 
 ```
  Galaxy Watch ─► Samsung Health ─┐
@@ -8,13 +53,13 @@ Let Claude (or any MCP client) query your phone's health data **live**: Galaxy W
                                           ▲ live queries + de-duplicating aggregates
                                           │
                                    apps/android  (foreground service)
-                                          │ outbound WebSocket, Bearer DEVICE_TOKEN
+                                          │ outbound WebSocket, device token
                                           ▼
- Claude ──MCP + OAuth 2.1──► services/mcp-relay  (Moleculer + Express, stores no health data)
+ Claude ──MCP + OAuth 2.1──► relay  (stores no health data)
 ```
 
 - **Phone:** does all the querying and processing. It sends its tool list when it connects, so tools are defined only in Kotlin.
-- **Relay:** only a communication layer. It handles MCP and OAuth for Claude and forwards each tool call to the phone over the WebSocket. If the phone is offline, tools return a clear "phone offline" error.
+- **Relay:** only a communication layer. It handles MCP and OAuth for your AI client and forwards each tool call to the phone over the WebSocket. If the phone is offline, tools return a clear "phone offline" error.
 - **Why a relay at all:** Health Connect has no cloud API, and phones can't accept inbound connections. A small public relay solves both.
 - **Google Fit:** its APIs are deprecated. Its data reaches this app through Fit's own Health Connect sync.
 
@@ -72,6 +117,10 @@ To sign every client out, change `ADMIN_PASSWORD` and restart.
 The phone defines the tools, and `tools/list` passes them through. The relay adds `get_phone_status` (connected, last seen, device, timezone).
 
 The phone provides overview, daily summaries, sleep, exercise, heart rate and HRV, vitals, body measurements, nutrition, and raw records. All dates are local calendar dates on the phone. Totals use Health Connect's aggregate API, which removes duplicates between apps (for example Samsung Health and Google Fit both counting steps) according to your app priority.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md). Every change lands through a pull request; components are versioned and tagged separately (`android-v*`, `relay-core-v*`, `mcp-relay-v*`).
 
 ## Testing
 

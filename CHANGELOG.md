@@ -13,6 +13,9 @@ under **Unreleased**. Releases are tagged per component:
 
 ## [Unreleased]
 
+### Docs
+- New README with screenshots, a feature overview and a hosted quick start.
+
 ## Android app 0.3.1 - 2026-12-01
 
 ### Added

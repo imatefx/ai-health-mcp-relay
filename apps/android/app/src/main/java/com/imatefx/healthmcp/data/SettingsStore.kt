@@ -75,14 +75,20 @@ class SettingsStore(context: Context) {
         }
     }
 
-    /** The relay removed this phone: forget the token, stop auto-connecting and remember to tell the user. */
-    suspend fun markRevoked() {
+    /**
+     * The relay removed this phone: forget the token, stop auto-connecting and remember to tell the user.
+     * Returns true only when the phone was not already marked revoked, so the user is alerted once per revocation.
+     */
+    suspend fun markRevoked(): Boolean {
+        var newlyRevoked = false
         store.edit {
+            newlyRevoked = it[REVOKED] != true
             it[DEVICE_TOKEN] = ""
             it[KEEP_CONNECTED] = false
             it[PAIRED] = false
             it[REVOKED] = true
         }
+        return newlyRevoked
     }
 
     /**

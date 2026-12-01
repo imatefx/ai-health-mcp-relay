@@ -40,7 +40,7 @@ class RelayConnection internal constructor(
     private val scope: CoroutineScope,
     private val deps: Dependencies,
 ) {
-    constructor(context: Context, scope: CoroutineScope, afterRevoked: () -> Unit = {}) :
+    constructor(context: Context, scope: CoroutineScope, afterRevoked: (newlyRevoked: Boolean) -> Unit = {}) :
         this(scope, Dependencies.forApp(context.applicationContext, afterRevoked))
 
     /**
@@ -61,7 +61,7 @@ class RelayConnection internal constructor(
         val onRevoked: suspend () -> Unit = {},
     ) {
         companion object {
-            fun forApp(appContext: Context, afterRevoked: () -> Unit = {}): Dependencies {
+            fun forApp(appContext: Context, afterRevoked: (newlyRevoked: Boolean) -> Unit = {}): Dependencies {
                 val store = SettingsStore(appContext)
                 val envFactory = ToolEnvFactory(appContext)
                 return Dependencies(
@@ -78,10 +78,7 @@ class RelayConnection internal constructor(
                         .readTimeout(0, TimeUnit.MILLISECONDS)
                         .build(),
                     backoffMs = { attempt -> Backoff.delayMs(attempt) },
-                    onRevoked = {
-                        store.markRevoked()
-                        afterRevoked()
-                    },
+                    onRevoked = { afterRevoked(store.markRevoked()) },
                 )
             }
         }
@@ -162,7 +159,7 @@ class RelayConnection internal constructor(
 
     private fun halt(message: String) {
         synchronized(this) { halted = true }
-        RelayStatus.set(RelayPhase.OFFLINE, "Not reconnecting", message)
+        RelayStatus.set(RelayPhase.OFFLINE, HALTED_DETAIL, message)
     }
 
     private fun onDisconnected(ws: WebSocket, closeCode: Int?, httpCode: Int?, reason: String) {
@@ -188,7 +185,7 @@ class RelayConnection internal constructor(
             return
         }
         val wait = synchronized(this) { deps.backoffMs(attempt++) }
-        RelayStatus.set(RelayPhase.OFFLINE, "Reconnecting in ${(wait + 999) / 1000}s", reason)
+        RelayStatus.set(RelayPhase.OFFLINE, "$RETRYING_DETAIL_PREFIX${(wait + 999) / 1000}s", reason)
         synchronized(this) {
             reconnectJob?.cancel()
             reconnectJob = scope.launch {
@@ -213,10 +210,12 @@ class RelayConnection internal constructor(
 
     private fun handleCall(ws: WebSocket, call: RelayProtocol.Call) {
         scope.launch {
+            var ok = false
             val result = try {
                 withTimeout(call.timeoutMs) {
                     callPermits.withPermit {
                         val outcome = registry.call(call.tool, call.arguments) { deps.toolEnv() }
+                        ok = !outcome.isError
                         if (outcome.isError) RelayProtocol.error(call.id, outcome.text)
                         else RelayProtocol.success(call.id, outcome.text)
                     }
@@ -224,6 +223,8 @@ class RelayConnection internal constructor(
             } catch (e: TimeoutCancellationException) {
                 RelayProtocol.error(call.id, "Timed out on the phone after ${call.timeoutMs} ms")
             }
+            // Only the tool name and the outcome: never the arguments or the result text.
+            RelayStatus.recordCall(call.tool, ok)
             // Send on the socket the call arrived on; if it has closed, the relay already failed the call.
             ws.send(RelayProtocol.encodeResult(result))
         }
@@ -271,6 +272,10 @@ class RelayConnection internal constructor(
     companion object {
         /** Shown when the hosted relay removed this phone (close 4003, or 401 after pairing). */
         const val REVOKED_MESSAGE = "This phone was removed from your account. Pair again."
+        /** [RelayState.detail] after a permanent failure: no reconnect is scheduled. */
+        const val HALTED_DETAIL = "Not reconnecting"
+        /** [RelayState.detail] prefix while a reconnect is scheduled. */
+        const val RETRYING_DETAIL_PREFIX = "Reconnecting in "
         private const val TAG = "RelayConnection"
         private const val MAX_CONCURRENT_CALLS = 4
     }

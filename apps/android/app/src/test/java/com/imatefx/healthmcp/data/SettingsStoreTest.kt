@@ -106,7 +106,8 @@ class SettingsStoreTest {
     @Test
     fun revocationClearsTheTokenAndStopsAutoConnecting() = runBlocking {
         store.setPaired("https://cloud.example.com", "paired-token")
-        store.markRevoked()
+        assertTrue("first revocation alerts", store.markRevoked())
+        assertFalse("already revoked: no second alert", store.markRevoked())
         val s = store.current()
         assertEquals("https://cloud.example.com", s.relayUrl)
         assertEquals("", s.deviceToken)

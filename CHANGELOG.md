@@ -13,6 +13,9 @@ under **Unreleased**. Releases are tagged per component:
 
 ## [Unreleased]
 
+### Docs
+- README links the hosted beta and its privacy, terms, support and account-deletion pages; ChatGPT connector steps.
+
 ## Android app 0.3.3 - 2026-12-01
 
 ### Added

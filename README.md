@@ -13,6 +13,8 @@ Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes t
 
 </div>
 
+🚀 **[Hosted beta: health.imatefx.com](https://health.imatefx.com)** · [Privacy policy](https://health.imatefx.com/privacy) · [Terms](https://health.imatefx.com/terms) · [Support](https://health.imatefx.com/support) · [Delete account](https://health.imatefx.com/delete-account)
+
 📖 **[Project page](https://stalin-pereira.com/ai-health-mcp-relay/)** · [Getting started](https://stalin-pereira.com/ai-health-mcp-relay/getting-started/) · [Privacy model](https://stalin-pereira.com/ai-health-mcp-relay/privacy/) · [Self-hosting](https://stalin-pereira.com/ai-health-mcp-relay/self-hosting/) · [How I built it](https://stalin-pereira.com/building-ai-health-mcp-relay/)
 
 > *"How did I sleep this week compared to last week?"* · *"Was my resting heart rate higher on days I ran?"* · *"How many steps did I average in November?"*
@@ -37,7 +39,9 @@ Galaxy Watch · Samsung Health · Google Fit · Fitbit · anything that writes t
 1. Install the Android app: download the APK from the [latest Android release](https://github.com/imatefx/ai-health-mcp-relay/releases?q=android-v&expanded=true) (Play Store listing coming soon).
 2. Sign in at **[health.imatefx.com](https://health.imatefx.com)** with Google and choose **Pair a phone**.
 3. Scan the QR code with your phone's camera and tap **Pair**.
-4. In claude.ai: **Settings → Connectors → Add custom connector** → `https://health.imatefx.com/mcp`.
+4. Add `https://health.imatefx.com/mcp` as a connector in your AI client:
+   - **claude.ai:** Settings → Connectors → Add custom connector.
+   - **ChatGPT:** Plugins → Add → Add custom MCP server (authentication: OAuth).
 
 **Self-hosted:** run the relay below, then in the app open **Self-hosted relay** and enter your relay URL and device token.
 

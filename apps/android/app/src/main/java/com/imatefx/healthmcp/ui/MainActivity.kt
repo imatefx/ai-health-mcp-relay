@@ -1,6 +1,7 @@
 package com.imatefx.healthmcp.ui
 
-import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -61,7 +62,7 @@ internal fun MainScreen(vm: MainViewModel) {
             setKeepConnected = vm::setKeepConnected,
             saveRelay = vm::saveRelay,
             setSelfHostKeepConnected = vm::setKeepConnected,
-            allowBackground = { context.startActivity(batteryExemptionIntent(context.packageName)) },
+            allowBackground = { openBatteryOptimizationSettings(context) },
             testTool = vm::testToolLocally,
         )
     }
@@ -80,7 +81,17 @@ internal fun MainScreen(vm: MainViewModel) {
     )
 }
 
-/** Sideloaded personal app, so the direct exemption request is acceptable (Play policy would restrict it). */
-@SuppressLint("BatteryLife")
-private fun batteryExemptionIntent(packageName: String): Intent =
-    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())
+/**
+ * Opens the system list of battery optimisation exemptions, where the user picks this app themselves. Play restricts
+ * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (the direct one-tap prompt), so the app does not declare it. Some OEM builds
+ * have no such list; fall back to this app's details page, where Battery → Unrestricted lives.
+ */
+private fun openBatteryOptimizationSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    } catch (e: ActivityNotFoundException) {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
+        )
+    }
+}

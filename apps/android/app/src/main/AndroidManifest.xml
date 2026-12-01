@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -8,10 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Sideloaded personal app: asks the user to exempt it from battery optimisation so the relay socket survives Doze. -->
-    <uses-permission
-        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
-        tools:ignore="BatteryLife" />
+    <!-- No REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Play restricts it): the app opens the system battery optimisation
+         list instead and the user exempts it there. PowerManager.isIgnoringBatteryOptimizations needs no permission. -->
 
     <!-- Health Connect: read-only access to every record type the relay tools query -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -79,7 +76,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps an outbound WebSocket to the user's own MCP relay server so the user's AI assistant can run live, read-only Health Connect queries on this phone. No data is stored off-device." />
+                android:value="Keeps a user-initiated, persistent connection to the relay the user paired (hosted or self-hosted) so the user's AI assistant can request their Health Connect data on demand. Data is read only when requested and sent only to that assistant; it is not stored on the relay. The user can pause the connection from the notification, or turn it off in the app, at any time." />
         </service>
 
         <receiver

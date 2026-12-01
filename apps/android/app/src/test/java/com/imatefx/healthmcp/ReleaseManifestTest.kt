@@ -1,6 +1,7 @@
 package com.imatefx.healthmcp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,8 +13,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * Static checks on the `src/main` manifest and XML resources, which are all a release build gets (debug-only
  * permissions and cleartext live in `src/debug`). Guards the Play and Health Connect requirements: no backup or
- * device transfer of the DataStore that holds the device token, no write permissions, HTTPS-only networking, and
- * the permissions rationale entry points.
+ * device transfer of the DataStore that holds the device token, no write permissions, no Play-restricted battery
+ * exemption permission, HTTPS-only networking, and the permissions rationale entry points.
  */
 class ReleaseManifestTest {
     private val androidNs = "http://schemas.android.com/apk/res/android"
@@ -73,6 +74,26 @@ class ReleaseManifestTest {
         )
         assertNull(application.android("usesCleartextTraffic"))
         assertEquals("@xml/network_security_config", application.android("networkSecurityConfig"))
+    }
+
+    @Test
+    fun `release manifest does not request the battery optimisation exemption permission`() {
+        val permissions = manifest.children("uses-permission").mapNotNull { it.android("name") }
+        assertFalse(
+            "Play restricts REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; open the settings list instead",
+            permissions.contains("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"),
+        )
+    }
+
+    @Test
+    fun `special use foreground service declares its subtype`() {
+        val service = manifest.children("service").single { it.android("name") == ".relay.RelayService" }
+        assertEquals("specialUse", service.android("foregroundServiceType"))
+        val subtype = service.children("property")
+            .single { it.android("name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" }
+            .android("value")
+        assertNotNull(subtype)
+        assertTrue("subtype must cover hosted and self-hosted relays: $subtype", "self-hosted" in subtype!!)
     }
 
     @Test

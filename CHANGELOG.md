@@ -24,12 +24,27 @@ under **Unreleased**. Releases are tagged per component:
   device loopback, and the Health Connect permissions rationale entry points are declared.
 - `android:fullBackupContent` rules for Android 11 and lower that exclude all app data, in addition to
   `allowBackup="false"` and the Android 12+ data extraction rules.
+- `apps/android/docs/play-console.md`: paste-ready Play Console answers for the special-use foreground
+  service (with a demo-video checklist), the Health Connect permission declarations and the Data safety form.
+- The release manifest checks also fail if `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` comes back, and require the
+  special-use foreground service subtype to cover self-hosted relays.
 
 ### Changed
 - Rewrote the Health Connect permissions rationale screen (shown from Health Connect and, on Android 14+,
   from system settings): health data is read only when your connected AI client asks, sent only to that
   client through the relay, never stored on the relay's servers, and never used for ads. It links to the
   privacy policy and account deletion page.
+- "Stay reachable" no longer asks for the battery exemption directly. Its **Open battery settings** button
+  opens Android's battery optimisation list, where you pick the app and choose Don't optimise (on Samsung:
+  Battery → Unrestricted); if a phone has no such list, it opens the app's settings page. The card still
+  hides itself once the app is exempt.
+- Reworded the special-use foreground service description for Play review: a user-initiated, persistent
+  connection to the relay you paired (hosted or self-hosted), data read only on request and sent only to your
+  assistant, not stored on the relay, and paused from the notification at any time. The README now matches
+  (the notification action is Pause, not Stop).
+
+### Removed
+- The `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission, which Google Play restricts.
 
 ## Android app 0.3.2 - 2026-12-01
 

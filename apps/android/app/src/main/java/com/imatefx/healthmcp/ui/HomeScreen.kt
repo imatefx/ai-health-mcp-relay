@@ -614,12 +614,18 @@ private fun BatteryCard(onAllow: () -> Unit) {
         container = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
     ) {
         Text(
-            "Android may pause the connection while the phone sleeps. Let the app run in the background so your " +
-                "AI can always reach it.",
+            "Android may pause the connection while the phone sleeps. Turn off battery optimisation for this app so " +
+                "your AI can always reach it.",
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            "Battery settings opens a list of apps. Pick AI Health MCP Relay (switch the list to All apps if it " +
+                "is not shown), then choose Don't optimise. On Samsung, choose Unrestricted.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         FilledTonalButton(onClick = onAllow, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Allow in background")
+            Text("Open battery settings")
         }
     }
 }

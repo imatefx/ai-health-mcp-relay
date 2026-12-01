@@ -31,8 +31,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service (type specialUse) that keeps the relay WebSocket open so the user's own MCP server can
- * run live, read-only Health Connect queries on this phone.
+ * Foreground service (type specialUse) that keeps the user-initiated WebSocket to the paired relay (hosted or
+ * self-hosted) open, so the user's AI assistant can run live, read-only Health Connect queries on this phone on
+ * demand. The relay passes results through and stores no health data. Keep the manifest's
+ * PROPERTY_SPECIAL_USE_FGS_SUBTYPE text and docs/play-console.md in line with this.
  *
  * Notifications: the ongoing one (channel [CHANNEL_ID]) with a Pause action; after Pause, a dismissible "paused"
  * one with Resume; after a revocation, a one-off alert on [ALERTS_CHANNEL_ID]. Text comes from

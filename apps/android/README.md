@@ -56,12 +56,18 @@ newest releases that still compile against SDK 36. Newer releases require compil
 5. Enter the **relay base URL** and the **device token** (the server's `DEVICE_TOKEN`), then turn on
    **Keep connected**.
 6. **Notification.** On Android 13+ you are asked to allow notifications. The relay runs as a
-   foreground service with a persistent "Health relay connected / connecting / offline" notification,
-   which has a **Stop** action. Stop also turns off Keep connected.
-7. **Battery.** Tap **Allow running in background** to exempt the app from battery optimisation.
-   Otherwise Doze can suspend the socket and the phone shows as offline to Claude. This app is a
-   sideloaded personal app, which is why it asks for this directly. On Samsung, also set Settings → Apps →
-   AI Health MCP Relay → Battery → **Unrestricted**, and keep the app out of "Sleeping apps".
+   `specialUse` foreground service: a user-initiated, persistent connection to the relay you paired
+   (hosted or self-hosted), so your AI assistant can request Health Connect data on demand. Data is read
+   only when requested and sent only to that assistant; the relay does not store it. The persistent
+   "Health relay connected / connecting / offline" notification has a **Pause** action, which stops the
+   service and turns off Keep connected until you tap **Resume**.
+7. **Battery.** If the app is still battery-optimised, the home screen shows **Stay reachable**. Tap
+   **Open battery settings**: Android opens its battery optimisation list, where you pick AI Health MCP
+   Relay (switch the list to all apps if needed) and choose **Don't optimise**. On Samsung the same button
+   opens the app battery list: pick the app and choose **Unrestricted** (also under Settings → Apps → AI
+   Health MCP Relay → Battery), and keep the app out of "Sleeping apps". Otherwise Doze
+   can suspend the socket and the phone shows as offline to Claude. The app does not declare
+   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (Play restricts it), so you make this choice in system settings.
 
 With Keep connected on, the service starts again after a reboot or an app update.
 
@@ -123,7 +129,8 @@ Each result is compact JSON in a single text item, kept under about 512 KiB.
 - The relay URL, device token and device id are stored in **Preferences DataStore** in app-private
   storage. They are not additionally encrypted, because Jetpack Security's `EncryptedSharedPreferences`
   is deprecated. Backup and device transfer of app data are disabled (`allowBackup=false` plus
-  `data_extraction_rules.xml`), so the token is not copied off the device.
+  `data_extraction_rules.xml` for Android 12+ and `backup_rules.xml` for older versions), so the token
+  is not copied off the device. `ReleaseManifestTest` checks this.
 - No secrets are hardcoded. Use a long random `DEVICE_TOKEN` and prefer the HTTPS (Tailscale) URL.
 - The app only reads from Health Connect. It never writes.
 
@@ -145,3 +152,6 @@ app/src/main/java/com/imatefx/healthmcp/
   ui/PermissionsRationaleActivity.kt    privacy rationale required by Health Connect
 app/src/test/java/…                     JVM unit tests (protocol, args, registry manifest, sleep math)
 ```
+
+Play Console answers (special-use foreground service, Health Connect declarations, Data safety) are in
+[`docs/play-console.md`](docs/play-console.md).

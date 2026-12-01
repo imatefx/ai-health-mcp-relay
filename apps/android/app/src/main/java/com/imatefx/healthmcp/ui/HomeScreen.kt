@@ -80,6 +80,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.imatefx.healthmcp.AppLinks
 import com.imatefx.healthmcp.data.Settings
 import com.imatefx.healthmcp.health.HealthConnectGateway.Availability
 import com.imatefx.healthmcp.pairing.PairingDefaults
@@ -153,8 +154,9 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                 )
             }
             TestCard(state.toolOutput, actions.testTool)
+            AboutCard(state.versionName)
             Text(
-                "v${state.versionName}  ·  Read-only  ·  Shares only what your AI asks for",
+                "Read-only  ·  Shares only what your AI asks for",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -612,12 +614,18 @@ private fun BatteryCard(onAllow: () -> Unit) {
         container = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
     ) {
         Text(
-            "Android may pause the connection while the phone sleeps. Let the app run in the background so your " +
-                "AI can always reach it.",
+            "Android may pause the connection while the phone sleeps. Turn off battery optimisation for this app so " +
+                "your AI can always reach it.",
             style = MaterialTheme.typography.bodyMedium,
         )
+        Text(
+            "Battery settings opens a list of apps. Pick AI Health MCP Relay (switch the list to All apps if it " +
+                "is not shown), then choose Don't optimise. On Samsung, choose Unrestricted.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         FilledTonalButton(onClick = onAllow, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Allow in background")
+            Text("Open battery settings")
         }
     }
 }
@@ -789,5 +797,80 @@ private fun TestCard(output: String?, onRun: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+// ---- About and legal -----------------------------------------------------------------------------------------
+
+@Composable
+private fun AboutCard(versionName: String) {
+    val open = rememberLinkOpener()
+    val links = AppLinks.Default
+    SectionCard(title = "About", icon = AppIcons.Info) {
+        Text(
+            "Health data is read only when your AI asks, sent only to that AI through the relay, never stored on " +
+                "our servers, and never used for ads.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column {
+            LinkRow("Privacy policy") { open(links.privacyPolicy) }
+            HorizontalDivider()
+            LinkRow("Terms") { open(links.terms) }
+            HorizontalDivider()
+            LinkRow("Delete account") { open(links.deleteAccount) }
+            HorizontalDivider()
+            LinkRow("Support") { open(links.support) }
+            HorizontalDivider()
+            LinkRow("Contact", detail = AppLinks.SUPPORT_EMAIL) { open(AppLinks.SUPPORT_MAILTO) }
+            HorizontalDivider()
+            LinkRow("Open source licenses", detail = "Source code on GitHub") { open(AppLinks.SOURCE_CODE) }
+            HorizontalDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Version", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    versionName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = Mono,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(label: String, detail: String? = null, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = "Open", onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Icon(
+            AppIcons.OpenInNew,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }

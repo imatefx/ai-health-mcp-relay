@@ -9,6 +9,7 @@ import com.imatefx.healthmcp.BuildConfig
 import com.imatefx.healthmcp.data.SettingsStore
 import com.imatefx.healthmcp.pairing.Pairer
 import com.imatefx.healthmcp.pairing.PairingClient
+import com.imatefx.healthmcp.pairing.PairingDefaults
 import com.imatefx.healthmcp.pairing.PairingLink
 import com.imatefx.healthmcp.pairing.PairingRequest
 import com.imatefx.healthmcp.pairing.PairingValidationException
@@ -24,7 +25,13 @@ import kotlinx.coroutines.launch
 
 sealed interface PairUiState {
     /** Manual "Pair with code" entry. */
-    data class Manual(val relayUrl: String = "", val code: String = "", val error: String? = null) : PairUiState
+    /** [custom] shows the relay address field; otherwise the code is redeemed at [relayUrl] (the hosted relay). */
+    data class Manual(
+        val relayUrl: String = BuildConfig.DEFAULT_RELAY_URL,
+        val code: String = "",
+        val error: String? = null,
+        val custom: Boolean = false,
+    ) : PairUiState
 
     /**
      * A deep link arrived: show the relay host and wait for the user to confirm. [armed] turns true
@@ -65,6 +72,15 @@ class PairViewModel(app: Application) : AndroidViewModel(app) {
     fun onLink(link: String?) {
         if (link == null) {
             if (_state.value !is PairUiState.Manual) _state.value = PairUiState.Manual()
+            // Keep a self-hoster's existing relay instead of pointing them at the hosted one.
+            viewModelScope.launch {
+                val target = PairingDefaults.manualTarget(store.current(), BuildConfig.DEFAULT_RELAY_URL)
+                _state.update {
+                    if (it is PairUiState.Manual && it.code.isEmpty() && !it.custom) {
+                        it.copy(relayUrl = target.relayUrl, custom = target.custom)
+                    } else it
+                }
+            }
             return
         }
         // Every new link (including one swapped in through onNewIntent) disarms the Pair button again.
@@ -91,7 +107,18 @@ class PairViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun editManual(relayUrl: String, code: String) {
-        _state.value = PairUiState.Manual(relayUrl, code)
+        val custom = (_state.value as? PairUiState.Manual)?.custom ?: false
+        _state.value = PairUiState.Manual(relayUrl, code, custom = custom)
+    }
+
+    /** Shows the relay address field (self-hosted), or goes back to the hosted relay with [custom] = false. */
+    fun setCustomRelay(custom: Boolean) {
+        val manual = _state.value as? PairUiState.Manual ?: return
+        _state.value = if (custom) {
+            manual.copy(custom = true, relayUrl = if (manual.custom) manual.relayUrl else "", error = null)
+        } else {
+            manual.copy(custom = false, relayUrl = BuildConfig.DEFAULT_RELAY_URL, error = null)
+        }
     }
 
     fun submitManual() {
@@ -118,11 +145,17 @@ class PairViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toManual() {
         val prefill = when (val s = _state.value) {
-            is PairUiState.Failed -> PairUiState.Manual(s.request.relayUrl, "")
-            is PairUiState.Confirm -> PairUiState.Manual(s.request.relayUrl, s.request.code)
+            is PairUiState.Failed -> manualFor(s.request.relayUrl, "")
+            is PairUiState.Confirm -> manualFor(s.request.relayUrl, s.request.code)
             else -> PairUiState.Manual()
         }
         _state.value = prefill
+    }
+
+    private fun manualFor(relayUrl: String, code: String): PairUiState.Manual {
+        val hosted = PairingDefaults.manualTarget(null, BuildConfig.DEFAULT_RELAY_URL).relayUrl
+        val isHosted = PairingDefaults.displayHost(relayUrl).equals(PairingDefaults.displayHost(hosted), ignoreCase = true)
+        return PairUiState.Manual(if (isHosted) hosted else relayUrl, code, custom = !isHosted)
     }
 
     private fun redeem(request: PairingRequest) {

@@ -24,7 +24,7 @@ class PermissionsRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            HealthMcpTheme {
                 Scaffold { padding ->
                     Column(
                         modifier = Modifier

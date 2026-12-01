@@ -13,6 +13,24 @@ under **Unreleased**. Releases are tagged per component:
 
 ## [Unreleased]
 
+## Android app 0.3.3 - 2026-12-01
+
+### Added
+- An "About" section at the bottom of the home screen with links to the privacy policy, terms, account
+  deletion and support pages on https://health.imatefx.com, the support email, the open source code and
+  licenses on GitHub, and the app version. Links open in the browser (or mail app); no new dependency.
+- Unit checks on the release manifest and XML resources: backup and device transfer stay off for the
+  DataStore that holds the device token, no Health Connect write permissions, HTTPS only apart from
+  device loopback, and the Health Connect permissions rationale entry points are declared.
+- `android:fullBackupContent` rules for Android 11 and lower that exclude all app data, in addition to
+  `allowBackup="false"` and the Android 12+ data extraction rules.
+
+### Changed
+- Rewrote the Health Connect permissions rationale screen (shown from Health Connect and, on Android 14+,
+  from system settings): health data is read only when your connected AI client asks, sent only to that
+  client through the relay, never stored on the relay's servers, and never used for ads. It links to the
+  privacy policy and account deletion page.
+
 ## Android app 0.3.2 - 2026-12-01
 
 ### Added

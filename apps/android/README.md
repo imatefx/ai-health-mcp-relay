@@ -123,7 +123,8 @@ Each result is compact JSON in a single text item, kept under about 512 KiB.
 - The relay URL, device token and device id are stored in **Preferences DataStore** in app-private
   storage. They are not additionally encrypted, because Jetpack Security's `EncryptedSharedPreferences`
   is deprecated. Backup and device transfer of app data are disabled (`allowBackup=false` plus
-  `data_extraction_rules.xml`), so the token is not copied off the device.
+  `data_extraction_rules.xml` for Android 12+ and `backup_rules.xml` for older versions), so the token
+  is not copied off the device. `ReleaseManifestTest` checks this.
 - No secrets are hardcoded. Use a long random `DEVICE_TOKEN` and prefer the HTTPS (Tailscale) URL.
 - The app only reads from Health Connect. It never writes.
 

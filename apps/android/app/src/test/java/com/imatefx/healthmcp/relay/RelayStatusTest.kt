@@ -32,6 +32,24 @@ class RelayStatusTest {
     }
 
     @Test
+    fun recordCallKeepsOnlyTheLatestCallAcrossPhaseChanges() {
+        RelayStatus.reset()
+        assertNull(RelayStatus.state.value.lastCall)
+        RelayStatus.set(RelayPhase.CONNECTED, "Protocol 1")
+        RelayStatus.recordCall("get_steps", ok = true, atMillis = 1_000)
+        RelayStatus.recordCall("get_sleep", ok = false, atMillis = 2_000)
+        val connected = RelayStatus.state.value
+        assertEquals(LastCall("get_sleep", 2_000, ok = false), connected.lastCall)
+        assertEquals("recording a call does not touch the phase", RelayPhase.CONNECTED, connected.phase)
+        assertEquals("Protocol 1", connected.detail)
+
+        RelayStatus.set(RelayPhase.OFFLINE, "Reconnecting in 1s", "Closed (1006)")
+        assertEquals("kept across reconnects", LastCall("get_sleep", 2_000, ok = false), RelayStatus.state.value.lastCall)
+        RelayStatus.reset()
+        assertNull(RelayStatus.state.value.lastCall)
+    }
+
+    @Test
     fun defaultStateIsOfflineWithoutError() {
         val state = RelayState()
         assertEquals(RelayPhase.OFFLINE, state.phase)

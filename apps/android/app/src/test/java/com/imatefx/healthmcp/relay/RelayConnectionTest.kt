@@ -318,6 +318,9 @@ class RelayConnectionTest {
         assertEquals(1L, payload["count"]!!.jsonPrimitive.long)
         val record = payload["records"]!!.jsonArray.single().jsonObject
         assertEquals(1234L, record["data"]!!.jsonObject["count"]!!.jsonPrimitive.long)
+        // The finished call is tracked for the notification: tool name and outcome only.
+        val tracked = awaitStatus { it.lastCall?.tool == "get_raw_records" }.lastCall!!
+        assertTrue(tracked.ok)
 
         // Unknown tool and a tool-level error both come back as isError results with the call's id.
         side.send(call("c-2", "no_such_tool"))
@@ -325,6 +328,7 @@ class RelayConnectionTest {
         assertEquals("c-2", unknown["id"]!!.jsonPrimitive.content)
         assertEquals(true, unknown["isError"]!!.jsonPrimitive.content.toBooleanStrict())
         assertEquals("Unknown tool 'no_such_tool'", unknown.text())
+        assertEquals(LastCall("no_such_tool", RelayStatus.state.value.lastCall!!.atMillis, ok = false), RelayStatus.state.value.lastCall)
 
         side.send(call("c-3", "get_raw_records"))
         val bad = side.next()
@@ -380,6 +384,8 @@ class RelayConnectionTest {
         assertEquals("slow", result["id"]!!.jsonPrimitive.content)
         assertEquals("true", result["isError"]!!.jsonPrimitive.content)
         assertEquals("Timed out on the phone after 1500 ms", result.text())
+        assertEquals("a timeout is a failed call", false, RelayStatus.state.value.lastCall?.ok)
+        assertEquals("gate", RelayStatus.state.value.lastCall?.tool)
         assertEquals(1, gate.cancelled.get())
         assertEquals(0, gate.active.get())
     }

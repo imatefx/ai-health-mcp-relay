@@ -14,7 +14,12 @@ data class RelayState(
     val detail: String? = null,
     val lastError: String? = null,
     val sinceMillis: Long = System.currentTimeMillis(),
+    /** The last call the relay sent that finished on this phone (any phase); null until the first one. */
+    val lastCall: LastCall? = null,
 )
+
+/** A finished relay call: only the tool name, when it finished and whether it succeeded. Never any health values. */
+data class LastCall(val tool: String, val atMillis: Long, val ok: Boolean)
 
 /** Process-wide connection state shared by [RelayService] (writer) and the UI (reader). */
 object RelayStatus {
@@ -28,8 +33,14 @@ object RelayStatus {
                 detail = detail,
                 lastError = error ?: old.lastError,
                 sinceMillis = if (old.phase == phase) old.sinceMillis else System.currentTimeMillis(),
+                lastCall = old.lastCall,
             )
         }
+    }
+
+    /** A relay call finished (result or error sent). Keeps everything else as is. */
+    fun recordCall(tool: String, ok: Boolean, atMillis: Long = System.currentTimeMillis()) {
+        _state.update { it.copy(lastCall = LastCall(tool, atMillis, ok)) }
     }
 
     /** Back to the initial state, including [RelayState.lastError] (which [set] never clears). Tests only. */

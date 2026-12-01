@@ -13,6 +13,17 @@ under **Unreleased**. Releases are tagged per component:
 
 ## [Unreleased]
 
+## Android app 0.3.1 - 2026-12-01
+
+### Added
+- The relay notification shows when your AI last read data ("Last request 2 min ago (get_steps)"):
+  tool name and time only, never health values; the lock screen shows only the connection state.
+- "Pause" replaces "Stop" and leaves a dismissible "Relay paused" notification with a Resume action.
+- A separate "Account alerts" notification, posted once, when the phone is removed from your account.
+
+### Changed
+- Plain-language notification text, brand colour, silent updates, and no reposting when nothing changed.
+
 ## Android app 0.3.0 - 2026-12-01
 
 ### Added

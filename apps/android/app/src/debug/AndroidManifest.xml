@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Debug builds only: allow http:// to a LAN IP. Note that when a networkSecurityConfig is set
+         this attribute is ignored on API 24+, so the debug source set also overrides
+         res/xml/network_security_config.xml to permit cleartext. Release stays HTTPS-only. -->
+    <application
+        android:usesCleartextTraffic="true"
+        tools:ignore="UnusedAttribute" />
+</manifest>

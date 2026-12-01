@@ -73,7 +73,7 @@ class DailySummariesTool : HealthTool {
             client.aggregateGroupByPeriod(
                 AggregateGroupByPeriodRequest(
                     metrics = metrics,
-                    timeRangeFilter = TimeRangeFilter.between(range.startLocal(), range.endLocal()),
+                    timeRangeFilter = TimeRangeFilter.between(range.paddedStartLocal(), range.endLocal()),
                     timeRangeSlicer = Period.ofDays(1),
                 )
             ).associate { it.startTime.toLocalDate() to it.result }

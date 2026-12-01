@@ -21,8 +21,12 @@ data class DateRange(val from: LocalDate, val to: LocalDate) {
     /** Start of the day after [to] in [zone] (exclusive end). */
     fun endInstant(zone: ZoneId): Instant = to.plusDays(1).atStartOfDay(zone).toInstant()
 
-    /** Local-time bounds for `aggregateGroupByPeriod`. */
-    fun startLocal(): LocalDateTime = from.atStartOfDay()
+    /**
+     * Local-time start for `aggregateGroupByPeriod`, padded one day early. Health Connect leaves records
+     * that begin exactly at the filter start out of the first bucket (seen on a Galaxy S23 with Samsung
+     * Health's whole-day step records), so callers query from the previous day and discard that bucket.
+     */
+    fun paddedStartLocal(): LocalDateTime = from.minusDays(1).atStartOfDay()
     fun endLocal(): LocalDateTime = to.plusDays(1).atStartOfDay()
 
     fun dates(): List<LocalDate> = (0L until days).map { from.plusDays(it) }

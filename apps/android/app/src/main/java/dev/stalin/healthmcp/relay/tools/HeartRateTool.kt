@@ -49,25 +49,28 @@ class HeartRateTool : HealthTool {
             client.aggregateGroupByDuration(
                 AggregateGroupByDurationRequest(
                     metrics = hrMetrics,
-                    timeRangeFilter = TimeRangeFilter.between(range.startInstant(zone), range.endInstant(zone)),
+                    // Padded one hour early for the same first-bucket quirk as paddedStartLocal().
+                    timeRangeFilter = TimeRangeFilter.between(range.startInstant(zone).minus(Duration.ofHours(1)), range.endInstant(zone)),
                     timeRangeSlicer = Duration.ofHours(1),
                 )
-            ).map { Fmt.hour(it.startTime, zone) to it.result }
+            ).filter { it.startTime.atZone(zone).toLocalDate() in range }
+                .map { Fmt.hour(it.startTime, zone) to it.result }
         } else {
             client.aggregateGroupByPeriod(
                 AggregateGroupByPeriodRequest(
                     metrics = hrMetrics,
-                    timeRangeFilter = TimeRangeFilter.between(range.startLocal(), range.endLocal()),
+                    timeRangeFilter = TimeRangeFilter.between(range.paddedStartLocal(), range.endLocal()),
                     timeRangeSlicer = Period.ofDays(1),
                 )
-            ).map { it.startTime.toLocalDate().toString() to it.result }
+            ).filter { it.startTime.toLocalDate() in range }
+                .map { it.startTime.toLocalDate().toString() to it.result }
         }
 
         val resting = if (env.has(HealthType.RESTING_HEART_RATE)) {
             client.aggregateGroupByPeriod(
                 AggregateGroupByPeriodRequest(
                     metrics = setOf(RestingHeartRateRecord.BPM_AVG),
-                    timeRangeFilter = TimeRangeFilter.between(range.startLocal(), range.endLocal()),
+                    timeRangeFilter = TimeRangeFilter.between(range.paddedStartLocal(), range.endLocal()),
                     timeRangeSlicer = Period.ofDays(1),
                 )
             ).associate { it.startTime.toLocalDate() to it.result[RestingHeartRateRecord.BPM_AVG] }

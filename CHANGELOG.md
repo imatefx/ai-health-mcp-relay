@@ -13,6 +13,12 @@ under **Unreleased**. Releases are tagged per component:
 
 ## [Unreleased]
 
+## Android app 0.3.2 - 2026-12-01
+
+### Added
+- Signed release APKs: every `android-v*` tag builds, signs and verifies the APK in CI and attaches it
+  (with a SHA-256 checksum) to the GitHub release. Install it straight from the latest release.
+
 ### Docs
 - New README with screenshots, a feature overview and a hosted quick start.
 

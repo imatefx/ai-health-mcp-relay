@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,12 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
@@ -127,45 +123,10 @@ fun Banner(
     }
 }
 
-/** The app mark: a heart with a pulse line through it, on a gradient tile. */
+/** The app mark: the product logo (see [AppIcons.Logo]), the same artwork as the launcher icon and website. */
 @Composable
 fun AppMark(size: Dp = 44.dp) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.3f))
-            .background(Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))),
-        contentAlignment = Alignment.Center,
-    ) {
-        val onPrimary = scheme.onPrimary
-        Canvas(Modifier.size(size * 0.62f)) {
-            val w = this.size.width
-            val h = this.size.height
-            val heart = Path().apply {
-                moveTo(w * 0.5f, h * 0.92f)
-                cubicTo(w * 0.1f, h * 0.62f, -w * 0.02f, h * 0.38f, w * 0.12f, h * 0.2f)
-                cubicTo(w * 0.26f, h * 0.02f, w * 0.44f, h * 0.08f, w * 0.5f, h * 0.24f)
-                cubicTo(w * 0.56f, h * 0.08f, w * 0.74f, h * 0.02f, w * 0.88f, h * 0.2f)
-                cubicTo(w * 1.02f, h * 0.38f, w * 0.9f, h * 0.62f, w * 0.5f, h * 0.92f)
-                close()
-            }
-            drawPath(heart, onPrimary.copy(alpha = 0.28f))
-            val pulse = Path().apply {
-                moveTo(0f, h * 0.52f)
-                lineTo(w * 0.3f, h * 0.52f)
-                lineTo(w * 0.4f, h * 0.32f)
-                lineTo(w * 0.54f, h * 0.72f)
-                lineTo(w * 0.64f, h * 0.46f)
-                lineTo(w, h * 0.46f)
-            }
-            drawPath(
-                pulse,
-                onPrimary,
-                style = Stroke(width = w * 0.09f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-        }
-    }
+    Image(AppIcons.Logo, contentDescription = null, modifier = Modifier.size(size))
 }
 
 /** Status color for a relay phase. */

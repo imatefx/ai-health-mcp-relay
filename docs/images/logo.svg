@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="AI Health MCP Relay">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14A07D"/><stop offset=".55" stop-color="#0D7A5F"/><stop offset="1" stop-color="#094A3B"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".3" cy=".2" r=".9">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD978"/><stop offset="1" stop-color="#F2AE2E"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3F4EE"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3.5" stdDeviation="3.2" flood-color="#032A20" flood-opacity=".45"/>
+    </filter>
+    <filter id="nodeglow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#tile)"/>
+  <rect width="128" height="128" rx="30" fill="url(#glow)"/>
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <path d="M64 102 L26 64 A19 19 0 0 1 53 37 L64 48" fill="none" stroke="url(#white)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64 102 L102 64 A19 19 0 0 0 75 37 L64 48" fill="none" stroke="url(#amber)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 70 H52 L57 61 L64 79 L70 68 H88" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="64" cy="48" r="7" fill="#fff" filter="url(#nodeglow)"/>
+</svg>

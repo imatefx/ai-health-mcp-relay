@@ -2,7 +2,8 @@
 
 Paste-ready text for the Play Console forms. The facts come from the code: `app/src/main/AndroidManifest.xml`,
 `relay/RelayService.kt`, `relay/RelayProtocol.kt`, `pairing/PairingClient.kt`, `health/HealthTypes.kt` and
-`ui/PermissionsRationaleActivity.kt`. If any of those change, update this file.
+`ui/PermissionsRationaleActivity.kt`. If any of those change, update this file. The store listing text and
+graphics are in `../play/` (`listing.md`).
 
 ## Foreground service: special use
 

@@ -17,6 +17,14 @@ under **Unreleased**. Releases are tagged per component:
 - README links the hosted beta and its privacy, terms, support and account-deletion pages; ChatGPT connector steps.
 - README header: link rows and example questions centred; tagline no longer Claude-only.
 
+## Android app 0.3.5 - 2026-12-03
+
+### Added
+- Release builds also produce a signed Android App Bundle (`.aab`), checked with `jarsigner` and attached to the
+  GitHub release next to the APK. The bundle is what gets uploaded to Google Play.
+- Play Store listing assets in `apps/android/play/`: the feature graphic and five framed phone screenshots (rendered
+  by `render-store-assets.sh`) and paste-ready listing text in `listing.md`.
+
 ## Android app 0.3.4 - 2026-12-01
 
 ### Changed

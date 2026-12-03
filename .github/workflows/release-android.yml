@@ -1,5 +1,6 @@
-# Builds a signed release APK for every `android-vX.Y.Z` tag and attaches it to the GitHub release
-# (creating the release from the matching CHANGELOG section if it does not exist yet).
+# Builds a signed release APK and app bundle (AAB) for every `android-vX.Y.Z` tag and attaches both to the GitHub
+# release (creating the release from the matching CHANGELOG section if it does not exist yet). The APK is for
+# sideloading; the AAB is what gets uploaded to Google Play.
 #
 # Signing: the keystore is the "AI Health MCP Relay - Android release keystore" in 1Password, stored here as
 # repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS. The same key is
@@ -24,11 +25,11 @@ concurrency:
 
 jobs:
   apk:
-    name: signed APK
+    name: signed APK + AAB
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write # create the release and upload the APK
+      contents: write # create the release and upload the APK and AAB
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     defaults:
@@ -71,11 +72,11 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Test and build the signed release APK
+      - name: Test and build the signed release APK and AAB
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease --stacktrace
 
       - name: Verify the signature
         run: |
@@ -87,6 +88,17 @@ jobs:
           cp "$apk" "$RUNNER_TEMP/$out"
           (cd "$RUNNER_TEMP" && sha256sum "$out" > "$out.sha256")
           echo "APK_NAME=$out" >> "$GITHUB_ENV"
+
+      - name: Verify the bundle signature
+        run: |
+          aab=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose -certs "$aab" > "$RUNNER_TEMP/aab-verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/aab-verify.txt"
+          grep -q "CN=AI Health MCP Relay" "$RUNNER_TEMP/aab-verify.txt"
+          out="ai-health-mcp-relay-${TAG#android-v}.aab"
+          cp "$aab" "$RUNNER_TEMP/$out"
+          (cd "$RUNNER_TEMP" && sha256sum "$out" > "$out.sha256")
+          echo "AAB_NAME=$out" >> "$GITHUB_ENV"
 
       - name: Remove the keystore
         if: always()
@@ -104,8 +116,9 @@ jobs:
             index($0, h) == 1 { on = 1; next }
             on && /^## / { exit }
             on { print }' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          printf '\n---\nInstall: download the APK below on your Android phone and open it (allow installs from your browser when asked).\n' >> "$RUNNER_TEMP/notes.md"
+          printf '\n---\nInstall: download the APK below on your Android phone and open it (allow installs from your browser when asked).\nThe .aab file is the Google Play upload bundle; you cannot install it directly.\n' >> "$RUNNER_TEMP/notes.md"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --verify-tag --title "Android app $version" --notes-file "$RUNNER_TEMP/notes.md"
           fi
-          gh release upload "$TAG" "$RUNNER_TEMP/$APK_NAME" "$RUNNER_TEMP/$APK_NAME.sha256" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/$APK_NAME" "$RUNNER_TEMP/$APK_NAME.sha256" \
+            "$RUNNER_TEMP/$AAB_NAME" "$RUNNER_TEMP/$AAB_NAME.sha256" --clobber

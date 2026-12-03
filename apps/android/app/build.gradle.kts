@@ -14,8 +14,8 @@ android {
         applicationId = "com.imatefx.healthmcp"
         minSdk = 28
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.3.4"
+        versionCode = 8
+        versionName = "0.3.5"
 
         // Hosted relay pre-filled for "Pair with code"; self-hosters can still enter their own address.
         buildConfigField("String", "DEFAULT_RELAY_URL", "\"https://health.imatefx.com\"")
